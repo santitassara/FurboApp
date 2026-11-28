@@ -42,6 +42,7 @@ export default function Home() {
   const [partidoParaAnotarse, setPartidoParaAnotarse] = useState(null);
   const [ultimoJugado, setUltimoJugado] = useState(null);
   const [ultimoJugadoYaVoto, setUltimoJugadoYaVoto] = useState(false);
+  const [cargandoVotoCheck, setCargandoVotoCheck] = useState(true);
   const [partidosConEdicionCompleta, setPartidosConEdicionCompleta] = useState(new Set());
 
   // Detectar si hay un partido jugado con votación de performance abierta
@@ -51,12 +52,14 @@ export default function Home() {
       hasPerfil: !!perfil,
       votacionCerrada: ultimoJugado?.votacionCerrada,
       yaVoto: ultimoJugadoYaVoto,
+      cargandoVotoCheck,
       perfilUid: perfil?.uid,
       inscripcionesKeys: Object.keys(inscripcionesPorPartido),
       inscripcionesForMatch: inscripcionesPorPartido[ultimoJugado?.id]?.length
     });
     if (!ultimoJugado || !perfil) return null;
     if (ultimoJugado.votacionCerrada) return null;
+    if (cargandoVotoCheck) return null;
     if (ultimoJugadoYaVoto) return null;
     // Verificar si el usuario actual jugó en ese partido (titular o suplente)
     const inscripciones = inscripcionesPorPartido[ultimoJugado.id] || [];
@@ -95,6 +98,7 @@ export default function Home() {
         setInscripcionesPorPartido((prev) => ({ ...prev, [ultimoJugado.id]: inscripcionesUltimo }));
 
         // Check if the current user has already voted for this match
+        setCargandoVotoCheck(true);
         try {
           const { data: misVotos } = await api.get(rutaGrupo(grupoActivo.id, `/partidos/${ultimoJugado.id}/votos/mios`));
           // If the user has votes (valoraciones or mvp), they already voted
@@ -103,9 +107,12 @@ export default function Home() {
         } catch (err) {
           // If there's an error (e.g., 404, 403), assume they haven't voted
           setUltimoJugadoYaVoto(false);
+        } finally {
+          setCargandoVotoCheck(false);
         }
       } else {
         setUltimoJugadoYaVoto(false);
+        setCargandoVotoCheck(false);
       }
 
       const esPlantel = grupoActivo.modo === 'plantel';
@@ -477,11 +484,11 @@ export default function Home() {
         </div>
       )}
 
-      {!cargando && partidos.length > 0 && (
+      {!cargando && (
         <div className={styles.resumenGrid}>
           <MvpUltimaFecha grupoId={grupoActivo.id} />
           <LideresDelMes grupoId={grupoActivo.id} />
-          <InfoGeneralGrupo grupoActivo={grupoActivo} proximoPartido={partidos[0]} />
+          <InfoGeneralGrupo grupoActivo={grupoActivo} proximoPartido={partidos[0] || null} />
         </div>
       )}
 
