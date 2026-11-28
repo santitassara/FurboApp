@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import clsx from 'clsx';
 import { useGrupo } from '../context/GrupoContext';
 import { obtenerApuestasPartido } from '../services/apuestasApi';
 import {
