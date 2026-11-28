@@ -69,7 +69,7 @@ export default function Home() {
     console.log('[Home] jugoPartido check:', { jugoPartido, inscripcionesSample: inscripciones.slice(0, 2) });
     if (!jugoPartido) return null;
     return ultimoJugado;
-  }, [ultimoJugado, perfil, inscripcionesPorPartido, ultimoJugadoYaVoto]);
+  }, [ultimoJugado, perfil, inscripcionesPorPartido, ultimoJugadoYaVoto, cargandoVotoCheck]);
 
   const irAVotar = () => {
     if (partidoConVotoAbierto) {
