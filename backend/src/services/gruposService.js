@@ -1,7 +1,6 @@
 const crypto = require('node:crypto');
 const { db } = require('../config/db');
 const { generarCodigoInvitacion } = require('../utils/codigoInvitacion');
-const notificacionesService = require('./notificacionesService');
 
 function crearError(mensaje, status) {
   const error = new Error(mensaje);
@@ -129,6 +128,11 @@ async function perdonarSancion(grupoId, usuarioId) {
     usuarioId
   );
 
+  // require perezoso: notificacionesService arrastra (vía WhatsApp/apuestas/partidos)
+  // a inscripcionesService, que a su vez requiere gruposService. Requerirlo arriba
+  // arma un ciclo y, según el orden de carga, inscripcionesService recibe los
+  // exports vacíos de este módulo (obtenerMembresia is not a function).
+  const notificacionesService = require('./notificacionesService');
   notificacionesService.enviarNotificacionPerdonSancion(usuarioId).catch((error) => {
     console.error('Error enviando notificación de perdón de sanción:', error.message);
   });
