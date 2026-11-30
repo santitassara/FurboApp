@@ -1,6 +1,5 @@
 const path = require('node:path');
 const qrcode = require('qrcode-terminal');
-const { registrarListenerBot } = require('../services/whatsappBotService');
 
 let socket = null;
 let conectado = false;
@@ -40,6 +39,11 @@ async function iniciarWhatsapp() {
       conectado = true;
       console.log('WhatsApp conectado');
       socket.ev.removeAllListeners('messages.upsert');
+      // require perezoso: whatsappBotService arrastra apuestas/partidos/inscripciones,
+      // que a su vez (vía notificaciones) requieren este módulo. Requerirlo al tope
+      // arma un ciclo y algunos servicios reciben exports vacíos según el orden de
+      // carga (ej: "partidosService.obtenerPartido is not a function").
+      const { registrarListenerBot } = require('../services/whatsappBotService');
       registrarListenerBot(socket);
     }
 
