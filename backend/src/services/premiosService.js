@@ -108,7 +108,7 @@ async function comprarPremio(usuarioId, premioId, grupoId, partidoId = null) {
   // Validar que se proporciona partidoId cuando es requerido
   // Solo validamos en compra si el premio NO permite compra anticipada
   // Los premios de formación se pueden comprar sin partido y usar después
-  const permiteCompraAnticipada = ['elegir_equipo', 'armar_equipo_completo', 'cambiar_jugador_equipo', 'bloquear_formacion'].includes(premio.clave);
+  const permiteCompraAnticipada = ['elegir_equipo', 'armar_equipo_completo', 'cambiar_jugador_equipo', 'bloquear_formacion', 'ver_votos_formacion'].includes(premio.clave);
   if (metadata.requierePartidoId && !partidoId && !permiteCompraAnticipada) {
     const error = new Error('Este premio requiere un partido');
     error.status = 400;

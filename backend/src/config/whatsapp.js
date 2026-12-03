@@ -24,7 +24,12 @@ async function iniciarWhatsapp() {
 
   const { state, saveCreds } = await useMultiFileAuthState(resolverAuthDir());
 
-  socket = makeWASocket({ auth: state });
+  socket = makeWASocket({
+    auth: state,
+    markOnlineOnConnect: false,
+    connectTimeoutMs: 60000,
+    defaultQueryTimeoutMs: 60000,
+  });
 
   const yaRegistrado = socket.authState.creds.registered;
 
