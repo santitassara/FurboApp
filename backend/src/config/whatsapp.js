@@ -26,12 +26,15 @@ async function iniciarWhatsapp() {
 
   socket = makeWASocket({ auth: state });
 
-  // Pairing code para nuevo registro (QR deprecado en Baileys moderno)
-  if (!socket.authState.creds.registered) {
+  const yaRegistrado = socket.authState.creds.registered;
+
+  // Pairing code solo si NO está registrado (una sola vez)
+  if (!yaRegistrado) {
     const code = await socket.requestPairingCode('5491176728289');
     console.log('\n=== PAIRING CODE ===');
     console.log(code);
     console.log('====================\n');
+    console.log('Ingresá el code en WhatsApp: Settings → Linked Devices → Link a Device → "Link with phone number"');
   }
 
   socket.ev.on('creds.update', saveCreds);
@@ -47,10 +50,6 @@ async function iniciarWhatsapp() {
       conectado = true;
       console.log('WhatsApp conectado');
       socket.ev.removeAllListeners('messages.upsert');
-      // require perezoso: whatsappBotService arrastra apuestas/partidos/inscripciones,
-      // que a su vez (vía notificaciones) requieren este módulo. Requerirlo al tope
-      // arma un ciclo y algunos servicios reciben exports vacíos según el orden de
-      // carga (ej: "partidosService.obtenerPartido is not a function").
       const { registrarListenerBot } = require('../services/whatsappBotService');
       registrarListenerBot(socket);
     }
@@ -59,6 +58,13 @@ async function iniciarWhatsapp() {
       conectado = false;
       const motivo = lastDisconnect?.error?.output?.statusCode;
       console.warn('WhatsApp desconectado, código:', motivo);
+
+      // No reconectar automáticamente si aún no se completó el pairing
+      if (!socket.authState.creds.registered) {
+        console.log('Esperando pairing... no se reconecta automáticamente.');
+        return;
+      }
+
       if (motivo !== DisconnectReason.loggedOut) {
         iniciarWhatsapp().catch((error) => console.error('Error reconectando WhatsApp:', error.message));
       } else {
