@@ -24,10 +24,15 @@ async function iniciarWhatsapp() {
 
   const { state, saveCreds } = await useMultiFileAuthState(resolverAuthDir());
 
-  socket = makeWASocket({ 
-    auth: state, 
-    printQRInTerminal: true
-  });
+  socket = makeWASocket({ auth: state });
+
+  // Pairing code para nuevo registro (QR deprecado en Baileys moderno)
+  if (!socket.authState.creds.registered) {
+    const code = await socket.requestPairingCode('5491176728289');
+    console.log('\n=== PAIRING CODE ===');
+    console.log(code);
+    console.log('====================\n');
+  }
 
   socket.ev.on('creds.update', saveCreds);
 
