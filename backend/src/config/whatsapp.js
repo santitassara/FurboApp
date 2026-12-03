@@ -24,7 +24,10 @@ async function iniciarWhatsapp() {
 
   const { state, saveCreds } = await useMultiFileAuthState(resolverAuthDir());
 
-  socket = makeWASocket({ auth: state });
+  socket = makeWASocket({ 
+    auth: state, 
+    printQRInTerminal: true
+  });
 
   socket.ev.on('creds.update', saveCreds);
 
