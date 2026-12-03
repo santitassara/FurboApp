@@ -151,15 +151,33 @@ async function listarPropuestas(partidoId, grupoId, usuarioId, esAdmin = false) 
     equipoB: detalle.filter((jugador) => jugador.equipo === 'B'),
   });
 
+  // Verificar efecto 'ver_votos_formacion' UNA VEZ (no por propuesta)
+  const ahora = new Date().toISOString();
+  const efectoVerVotos = db.prepare(`
+    SELECT 1 FROM EfectosActivos
+    WHERE usuarioId = ? AND partidoId = ? AND tipo = 'ver_votos_formacion' AND expiraEn > ?
+  `).get(usuarioId, partidoId, ahora);
+
+  // El efecto solo funciona mientras el partido está "abierto"
+  // Si el partido ya pasó a "jugado", expirar el efecto (cleanup)
+  const efectoValido = efectoVerVotos && partido.estado === 'abierto';
+  if (efectoVerVotos && partido.estado === 'jugado') {
+    db.prepare('UPDATE EfectosActivos SET expiraEn = ? WHERE usuarioId = ? AND partidoId = ? AND tipo = ?')
+      .run(ahora, usuarioId, partidoId, 'ver_votos_formacion');
+  }
+
   const propuestasConDetalle = await Promise.all(
     propuestas.map(async (propuesta) => {
       const detalle = await Promise.all(obtenerDetalle(propuesta.id).map(conNombre));
       // Mientras la votación de formaciones está activa, solo el admin del grupo
       // puede ver la cantidad de votos de cada propuesta.
-      const puedeVerVotos = Boolean(partido.votacionEquiposCerrada) || esAdmin;
-      const votos = puedeVerVotos
-        ? db.prepare('SELECT COUNT(*) AS total FROM VotosFormacion WHERE propuestaId = ?').get(propuesta.id).total
-        : null;
+      // EXCEPCIÓN: si el usuario tiene el efecto 'ver_votos_formacion' VÁLIDO para este partido (partido abierto).
+      const puedeVerVotos = Boolean(partido.votacionEquiposCerrada) || esAdmin || Boolean(efectoValido);
+      let votos = null;
+      if (puedeVerVotos) {
+        votos = db.prepare('SELECT COUNT(*) AS total FROM VotosFormacion WHERE propuestaId = ?').get(propuesta.id).total;
+        // NO consumir el efecto al ver votos; dura hasta que el partido pase a "jugado"
+      }
 
       const opcionesDb = db
         .prepare('SELECT * FROM OpcionesIntercambio WHERE propuestaId = ? ORDER BY fechaCreacion ASC')
