@@ -374,6 +374,9 @@ async function usarPremio(usuarioId, compraId, metadata = {}) {
             WHERE usuarioId = ? AND grupoId = ? AND tipo = ? AND expiraEn > ?
           `).get(usuarioId, compra.grupoId, tipoEfecto, now);
 
+          // Usar partidoId de la compra si existe, sino del metadata (compra anticipada)
+          const partidoIdEfecto = compra.partidoId || metadata.partidoId;
+
           if (efectoExistente) {
             // Actualizar efecto existente
             db.prepare(`
@@ -383,8 +386,6 @@ async function usarPremio(usuarioId, compraId, metadata = {}) {
             `).run(JSON.stringify(efectoMetadata), now, efectoExistente.id);
             efectoId = efectoExistente.id;
             efectoCreado = true;
-          // Usar partidoId de la compra si existe, sino del metadata (compra anticipada)
-          const partidoIdEfecto = compra.partidoId || metadata.partidoId;
           } else {
             // Crear nuevo efecto
             efectoId = crypto.randomUUID();

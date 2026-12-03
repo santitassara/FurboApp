@@ -11,6 +11,11 @@ async function listarPartidosApostables(req, res) {
   res.json(partidos);
 }
 
+async function listarPartidosParaPremiosFormacion(req, res) {
+  const partidos = await apuestasService.obtenerPartidosParaPremiosFormacion(req.params.grupoId);
+  res.json(partidos);
+}
+
 async function obtenerSaldo(req, res) {
   const saldo = await apuestasService.obtenerSaldo(req.usuario.uid);
   res.json({ saldo });
@@ -57,4 +62,4 @@ async function obtenerApuestasPartido(req, res) {
   res.json(apuestas);
 }
 
-module.exports = { listarPartidosApostables, obtenerSaldo, obtenerSaldoCasa, obtenerOpcionesPartido, crearApuestas, obtenerMisApuestas, resolverPartido, reembolsarPartido, obtenerApuestasPartido };
+module.exports = { listarPartidosApostables, listarPartidosParaPremiosFormacion, obtenerSaldo, obtenerSaldoCasa, obtenerOpcionesPartido, crearApuestas, obtenerMisApuestas, resolverPartido, reembolsarPartido, obtenerApuestasPartido };

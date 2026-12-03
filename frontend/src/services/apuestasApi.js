@@ -6,6 +6,11 @@ export async function listarPartidosApostables(grupoId) {
   return data;
 }
 
+export async function listarPartidosParaPremiosFormacion(grupoId) {
+  const { data } = await api.get(rutaGrupo(grupoId, '/apuestas/partidos-premios-formacion'));
+  return data;
+}
+
 export async function obtenerSaldo(grupoId) {
   const { data } = await api.get(rutaGrupo(grupoId, '/apuestas/saldo'));
   return data;

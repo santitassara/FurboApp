@@ -11,6 +11,7 @@ import {
   obtenerEfectosActivos,
   obtenerSaldo,
   listarPartidosApostables,
+  listarPartidosParaPremiosFormacion,
 } from '../services/apuestasApi';
 import { invalidateEfectosCache } from '../hooks/useEfectosVisuales';
 import Boton from '../components/Boton';
@@ -338,7 +339,7 @@ export default function MisPremios() {
     if (!grupoActivo) return;
     setPartidosCargando(true);
     try {
-      const data = await listarPartidosApostables(grupoActivo.id);
+      const data = await listarPartidosParaPremiosFormacion(grupoActivo.id);
       setPartidosDisponibles(data);
     } catch (err) {
       console.error('Error al cargar partidos:', err);
