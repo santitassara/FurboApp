@@ -66,6 +66,29 @@ async function obtenerPartidosApostables(grupoId) {
   return apostables;
 }
 
+// Partidos válidos para premios de formación (ver_votos_formacion, etc.)
+// Requiere: estado=abierto, formaciones definidas. NO requiere votacionEquiposCerrada.
+async function obtenerPartidosParaPremiosFormacion(grupoId) {
+  const partidos = await partidosService.listarPartidosVisibles(grupoId);
+
+  const validos = [];
+  for (const partido of partidos) {
+    if (partido.estado !== 'abierto') continue;
+
+    // Verificar que hay formaciones definidas (inscripciones con equipo asignado)
+    const formacionesDefinidas = db.prepare(`
+      SELECT COUNT(*) as count FROM Inscripciones
+      WHERE partidoId = ? AND estado = 'anotado' AND equipo IS NOT NULL
+    `).get(partido.id);
+
+    if (formacionesDefinidas.count === 0) continue;
+
+    validos.push(partido);
+  }
+
+  return validos;
+}
+
 async function obtenerOpcionesPartidoCompleto(partidoId, grupoId) {
   const partido = await partidosService.obtenerPartido(partidoId, grupoId);
   if (!partido) throw crearError('Partido no encontrado', 404);
@@ -487,6 +510,7 @@ module.exports = {
   obtenerSaldoDisponible,
   obtenerSaldoCasa,
   obtenerPartidosApostables,
+  obtenerPartidosParaPremiosFormacion,
   obtenerOpcionesPartido: obtenerOpcionesPartidoCompleto,
   crearApuestas,
   obtenerMisApuestas,
