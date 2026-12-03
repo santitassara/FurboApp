@@ -1,9 +1,11 @@
 const cron = require('node-cron');
+const { db } = require('../config/db');
 const notificacionesService = require('../services/notificacionesService');
 const ratingService = require('../services/ratingService');
 const whatsappNotificacionesService = require('../services/whatsappNotificacionesService');
 const backupTelegramService = require('../services/backupTelegramService');
 const programacionesService = require('../services/programacionesService');
+const apuestasService = require('../services/apuestasService');
 
 function iniciarScheduler() {
   // Ejecutar cada minuto
@@ -20,6 +22,12 @@ function iniciarScheduler() {
       await ratingService.cerrarVotacionesVencidas();
     } catch (error) {
       console.error('Error en scheduler de cierre de votación:', error.message);
+    }
+
+    try {
+      await resolverApuestasPartidosConVotacionCerrada();
+    } catch (error) {
+      console.error('Error en scheduler de resolución de apuestas:', error.message);
     }
 
     try {
@@ -68,6 +76,31 @@ function iniciarScheduler() {
   });
 
   console.log('Scheduler de notificaciones iniciado');
+}
+
+async function resolverApuestasPartidosConVotacionCerrada() {
+  const partidos = db
+    .prepare(
+      `SELECT p.id as partidoId, p.grupoId
+       FROM Partidos p
+       WHERE p.estado = 'jugado' AND p.votacionCerrada = 1`
+    )
+    .all();
+
+  for (const { partidoId, grupoId } of partidos) {
+    const apuestasPendientes = db
+      .prepare(`SELECT COUNT(*) as count FROM Apuestas WHERE partidoId = ? AND estado = 'pendiente'`)
+      .get(partidoId);
+
+    if (apuestasPendientes.count > 0) {
+      try {
+        await apuestasService.resolverPartido(partidoId, grupoId);
+        console.log(`Apuestas resueltas automáticamente para partido ${partidoId}`);
+      } catch (error) {
+        console.error(`Error resolviendo apuestas del partido ${partidoId}:`, error.message);
+      }
+    }
+  }
 }
 
 module.exports = { iniciarScheduler };
