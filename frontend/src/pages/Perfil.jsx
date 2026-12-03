@@ -546,6 +546,29 @@ const OPCIONES_BADGES = [
   { valor: 'ballena', nombre: 'Ballena' },
 ];
 
+const OPCIONES_TITULOS = [
+  { valor: 'El 10', nombre: 'El 10' },
+  { valor: 'El Capitán', nombre: 'El Capitán' },
+  { valor: 'La Bestia', nombre: 'La Bestia' },
+  { valor: 'El Muro', nombre: 'El Muro' },
+  { valor: 'El Motor', nombre: 'El Motor' },
+  { valor: 'El Cerebro', nombre: 'El Cerebro' },
+  { valor: 'El Maguito', nombre: 'El Maguito' },
+  { valor: 'El Rayo', nombre: 'El Rayo' },
+  { valor: 'El Tanque', nombre: 'El Tanque' },
+  { valor: 'El Pistolero', nombre: 'El Pistolero' },
+  { valor: 'El Arquero', nombre: 'El Arquero' },
+  { valor: 'El Jefe', nombre: 'El Jefe' },
+  { valor: 'La Leyenda', nombre: 'La Leyenda' },
+  { valor: 'El Crack', nombre: 'El Crack' },
+  { valor: 'El Fenómeno', nombre: 'El Fenómeno' },
+  { valor: 'El Titán', nombre: 'El Titán' },
+  { valor: 'El Maestrico', nombre: 'El Maestrico' },
+  { valor: 'El Pulga', nombre: 'El Pulga' },
+  { valor: 'El Toro', nombre: 'El Toro' },
+  { valor: 'El Águila', nombre: 'El Águila' },
+];
+
 function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [], grupoActivo, premiosDisponibles = [] }) {
   const inputFotoRef = useRef(null);
   const [subiendoFoto, setSubiendoFoto] = useState(false);
@@ -1077,7 +1100,7 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
 
               if (efecto.tipo === 'titulo_personalizado') {
                 const metadata = efecto.metadata || {};
-                const tituloActual = metadata.titulo || '';
+                const tituloActual = metadata.titulo || 'El 10';
                 const tieneTituloActivo = metadata.titulo && metadata.titulo.trim() !== '';
                 const tieneCompraDisponible = premiosDisponibles.some(p => p.clave === 'titulo_personalizado');
                 const tituloBloqueado = !tieneCompraDisponible && tieneTituloActivo;
@@ -1094,14 +1117,15 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
                       </>
                     ) : (
                       <>
-                        <input
-                          type="text"
+                        <select
                           value={valorActual || tituloActual}
                           onChange={(evento) => handleCambioEfecto(efecto, evento.target.value)}
-                          className={styles.input}
-                          placeholder="Ej: El 10, El Capitán, La Bestia..."
-                          maxLength={30}
-                        />
+                          className={styles.selectEfecto}
+                        >
+                          {OPCIONES_TITULOS.map((titulo) => (
+                            <option key={titulo.valor} value={titulo.valor}>{titulo.nombre}</option>
+                          ))}
+                        </select>
                         {tieneCompraDisponible && <span className={styles.purchaseHint}>✨ Tienes un cambio de título disponible</span>}
                       </>
                     )}
