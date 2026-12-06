@@ -29,7 +29,6 @@ async function iniciarWhatsapp() {
     markOnlineOnConnect: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
-    printQRInTerminal: true,
   });
 
   socket.ev.on('creds.update', saveCreds);
@@ -39,6 +38,7 @@ async function iniciarWhatsapp() {
 
     if (qr) {
       qrcode.generate(qr, { small: true });
+      console.log('Escaneá el código QR con WhatsApp: Settings → Linked Devices → Link a Device');
     }
 
     if (connection === 'open') {
@@ -54,13 +54,8 @@ async function iniciarWhatsapp() {
       const motivo = lastDisconnect?.error?.output?.statusCode;
       console.warn('WhatsApp desconectado, código:', motivo);
 
-      // No reconectar automáticamente si aún no se completó el pairing
-      if (!socket.authState.creds.registered) {
-        console.log('Esperando pairing... no se reconecta automáticamente.');
-        return;
-      }
-
       if (motivo !== DisconnectReason.loggedOut) {
+        console.log('Reconectando...');
         iniciarWhatsapp().catch((error) => console.error('Error reconectando WhatsApp:', error.message));
       } else {
         console.error('WhatsApp deslogueado. Borrá backend/data/whatsapp_auth y volvé a escanear el QR.');
