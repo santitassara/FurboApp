@@ -29,14 +29,18 @@ async function iniciarWhatsapp() {
     markOnlineOnConnect: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
+    printQRInTerminal: true,
   });
 
   socket.ev.on('creds.update', saveCreds);
 
   socket.ev.on('connection.update', (actualizacion) => {
-    const { connection, lastDisconnect, qr } = actualizacion;
+    const { connection, lastDisconnect, qr, isNewLogin } = actualizacion;
+
+    console.log('[BOT DEBUG] connection.update:', { connection, hasQr: !!qr, isNewLogin });
 
     if (qr) {
+      console.log('=== QR CODE GENERADO ===');
       qrcode.generate(qr, { small: true });
       console.log('Escaneá el código QR con WhatsApp: Settings → Linked Devices → Link a Device');
     }
