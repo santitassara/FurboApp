@@ -21,16 +21,29 @@ async function iniciarWhatsapp() {
     useMultiFileAuthState,
     DisconnectReason,
     Browsers,
+    fetchLatestWaWebVersion,
   } = require('@whiskeysockets/baileys');
 
   const { state, saveCreds } = await useMultiFileAuthState(resolverAuthDir());
 
+  // WhatsApp rechaza (código 405) los clientes cuya versión de WA Web quedó vieja.
+  // La versión que trae Baileys está hardcodeada en el paquete, así que se pide la
+  // actual a web.whatsapp.com en cada arranque.
+  let version;
+  try {
+    const resultado = await fetchLatestWaWebVersion({});
+    version = resultado.version;
+    console.log(`Usando WA Web v${version.join('.')} (isLatest: ${resultado.isLatest})`);
+  } catch (error) {
+    console.warn('No se pudo obtener la versión de WA Web, usando la default de Baileys:', error.message);
+  }
+
   socket = makeWASocket({
     auth: state,
+    ...(version && { version }),
     markOnlineOnConnect: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
-    printQRInTerminal: true,
     browser: Browsers.ubuntu('Chrome'),
   });
 
