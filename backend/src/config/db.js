@@ -68,7 +68,8 @@ if (!tieneFcmToken) {
 }
 const tieneTelefono = columnasUsuarios.some((columna) => columna.name === 'telefono');
 if (!tieneTelefono) {
-  db.exec('ALTER TABLE Usuarios ADD COLUMN telefono TEXT UNIQUE');
+  db.exec('ALTER TABLE Usuarios ADD COLUMN telefono TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_telefono ON Usuarios(telefono) WHERE telefono IS NOT NULL');
 }
 const tieneHabilidadesEditadas = columnasUsuarios.some((columna) => columna.name === 'habilidadesEditadas');
 if (!tieneHabilidadesEditadas) {
