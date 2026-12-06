@@ -1005,35 +1005,98 @@ async function obtenerLidPropio(socket) {
   }
 }
 
+const menuService = require('./whatsappMenuService');
+
+function esChatPrivado(jid) {
+  return jid.endsWith('@s.whatsapp.net') && !jid.includes('@g.us') && !jid.includes('@lid');
+}
+
+async function obtenerUsuarioIdDesdeJid(jid) {
+  const telefono = jid.split('@')[0].replace(/\D/g, '');
+  const usuario = db.prepare('SELECT uid FROM Usuarios WHERE telefono = ?').get(telefono);
+  return usuario?.uid;
+}
+
 function registrarListenerBot(socket) {
   console.log('[BOT] Listener registrado. Usuario del socket:', socket.user?.id);
   socket.ev.on('messages.upsert', async (m) => {
     const msg = m.messages[0];
     if (!msg.message || msg.key.fromMe) return;
 
-    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
-    const mentions = (msg.message.extendedTextMessage?.contextInfo?.mentionedJid || []).map(normalizarJid);
+    const chatId = msg.key.remoteJid;
+    const isGroup = chatId.endsWith('@g.us');
+    const isPrivate = esChatPrivado(chatId);
+
+    let text = '';
+    let interactiveResponse = null;
+
+    if (msg.message.conversation) {
+      text = msg.message.conversation;
+    } else if (msg.message.extendedTextMessage?.text) {
+      text = msg.message.extendedTextMessage.text;
+    } else if (msg.message.interactiveResponseMessage) {
+      interactiveResponse = msg.message.interactiveResponseMessage;
+    } else if (msg.message.listResponseMessage) {
+      interactiveResponse = msg.message.listResponseMessage;
+    } else if (msg.message.buttonsResponseMessage) {
+      interactiveResponse = msg.message.buttonsResponseMessage;
+    }
+
     const ownJid = socket.user?.id;
     const ownLid = await obtenerLidPropio(socket);
     const idsPropios = [ownJid, ownLid].filter(Boolean).map(normalizarJid);
 
-    console.log('[BOT] Mensaje recibido. Menciones:', mentions, 'IDs propios:', idsPropios, '| ownJid:', ownJid, 'ownLid:', ownLid);
+    console.log('[BOT] Mensaje recibido. Chat:', chatId, 'Grupo:', isGroup, 'Privado:', isPrivate, 'Texto:', text, 'Interactive:', !!interactiveResponse);
 
     if (!idsPropios.length) {
       console.warn('[BOT] Socket.user no cargado. Ignorando mensaje.');
       return;
     }
 
-    if (!mentions.some((jid) => idsPropios.includes(jid))) return;
-
-    const chatId = msg.key.remoteJid;
-    const grupo = obtenerGrupoPorJid(chatId);
-    if (!grupo) return;
-
-    const cleanText = text.replace(/@\d+/g, '').trim();
-
     try {
       await socket.sendPresenceUpdate('composing', chatId);
+
+      if (isPrivate && text) {
+        const usuarioId = await obtenerUsuarioIdDesdeJid(chatId);
+        if (!usuarioId) {
+          await socket.sendMessage(chatId, { text: '❌ No estás registrado en FurboApp. Registrate en la app con tu número de teléfono.' });
+          return;
+        }
+
+        const manejado = await menuService.manejarMensajeDirecto(chatId, text, usuarioId);
+        if (manejado) return;
+
+        const grupo = db.prepare('SELECT id FROM Grupos WHERE whatsappGrupoJid = ?').get(chatId);
+        if (grupo) {
+          const respuesta = await generarRespuestaLocal(grupo.id, text);
+          await enviarMensajeConMenciones(socket, chatId, respuesta, msg);
+        } else {
+          await socket.sendMessage(chatId, { text: '⚽ No entendí. Escribí "menu" para ver las opciones.' });
+        }
+        return;
+      }
+
+      if (isPrivate && interactiveResponse) {
+        const usuarioId = await obtenerUsuarioIdDesdeJid(chatId);
+        if (!usuarioId) return;
+
+        if (interactiveResponse.selectedRowId) {
+          await menuService.procesarSeleccionMenu(chatId, usuarioId, interactiveResponse.selectedRowId);
+        } else if (interactiveResponse.selectedButtonId) {
+          await menuService.procesarBoton(chatId, usuarioId, interactiveResponse.selectedButtonId);
+        }
+        return;
+      }
+
+      if (!isGroup) return;
+
+      const mentions = (msg.message.extendedTextMessage?.contextInfo?.mentionedJid || []).map(normalizarJid);
+      if (!mentions.some((jid) => idsPropios.includes(jid))) return;
+
+      const grupo = obtenerGrupoPorJid(chatId);
+      if (!grupo) return;
+
+      const cleanText = text.replace(/@\d+/g, '').trim();
 
       // Si el texto incluye "@todos", el bot repite el mensaje mencionando a todos
       const respuesta = cleanText.toLowerCase().includes('@todos')

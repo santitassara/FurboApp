@@ -579,6 +579,7 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
     posicionPrincipal: perfil?.posicionPrincipal || '',
     posicionSecundaria: perfil?.posicionSecundaria || '',
     piernaHabil: perfil?.piernaHabil || '',
+    telefono: perfil?.telefono || '',
     resistencia: perfil?.resistencia || '',
     ritmoJuego: perfil?.ritmoJuego || '',
     velocidad: perfil?.velocidad ?? 50,
@@ -901,6 +902,19 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
             </label>
           </div>
         </div>
+
+        <div className={styles.campo}>
+          <label className={styles.etiqueta}>Teléfono (para WhatsApp)</label>
+          <input
+            type="tel"
+            value={datos.telefono}
+            onChange={(evento) => actualizarCampo('telefono', evento.target.value)}
+            placeholder="+54 9 11 1234 5678"
+            className={styles.input}
+          />
+          <p className={styles.ayudaCampo}>Solo dígitos. Usado para menú interactivo del bot de WhatsApp.</p>
+        </div>
+
         {posicionesIguales && (
           <p className={styles.mensajeError}>La secundaria tiene que ser distinta de la principal.</p>
         )}
