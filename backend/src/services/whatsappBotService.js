@@ -987,6 +987,24 @@ async function enviarMensajeConMenciones(socket, chatId, texto, mensajeCitado = 
   return await socket.sendMessage(chatId, opcionesMensaje, opcionesExtra);
 }
 
+// WhatsApp manda las menciones en grupos con el LID (`<n>@lid`) en vez del número.
+// Según cómo se vinculó la sesión, `socket.user.lid` puede no estar cargado, así que
+// se prueba también con las credenciales guardadas y con el mapeo número→LID de Baileys.
+async function obtenerLidPropio(socket) {
+  const lidDirecto = socket.user?.lid || socket.authState?.creds?.me?.lid;
+  if (lidDirecto) return lidDirecto;
+
+  const ownJid = socket.user?.id;
+  const lidMapping = socket.signalRepository?.lidMapping;
+  if (!ownJid || typeof lidMapping?.getLIDForPN !== 'function') return null;
+  try {
+    return await lidMapping.getLIDForPN(normalizarJid(ownJid));
+  } catch (error) {
+    console.warn('[BOT] No se pudo resolver el LID propio:', error.message);
+    return null;
+  }
+}
+
 function registrarListenerBot(socket) {
   console.log('[BOT] Listener registrado. Usuario del socket:', socket.user?.id);
   socket.ev.on('messages.upsert', async (m) => {
@@ -995,9 +1013,11 @@ function registrarListenerBot(socket) {
 
     const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
     const mentions = (msg.message.extendedTextMessage?.contextInfo?.mentionedJid || []).map(normalizarJid);
-    const idsPropios = [socket.user?.id, socket.user?.lid].filter(Boolean).map(normalizarJid);
+    const ownJid = socket.user?.id;
+    const ownLid = await obtenerLidPropio(socket);
+    const idsPropios = [ownJid, ownLid].filter(Boolean).map(normalizarJid);
 
-    console.log('[BOT] Mensaje recibido. Menciones:', mentions, 'IDs propios:', idsPropios);
+    console.log('[BOT] Mensaje recibido. Menciones:', mentions, 'IDs propios:', idsPropios, '| ownJid:', ownJid, 'ownLid:', ownLid);
 
     if (!idsPropios.length) {
       console.warn('[BOT] Socket.user no cargado. Ignorando mensaje.');
