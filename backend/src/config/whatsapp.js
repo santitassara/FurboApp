@@ -29,18 +29,8 @@ async function iniciarWhatsapp() {
     markOnlineOnConnect: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
+    printQRInTerminal: true,
   });
-
-  const yaRegistrado = socket.authState.creds.registered;
-
-  // Pairing code solo si NO está registrado (una sola vez)
-  if (!yaRegistrado) {
-    const code = await socket.requestPairingCode('5491176728289');
-    console.log('\n=== PAIRING CODE ===');
-    console.log(code);
-    console.log('====================\n');
-    console.log('Ingresá el code en WhatsApp: Settings → Linked Devices → Link a Device → "Link with phone number"');
-  }
 
   socket.ev.on('creds.update', saveCreds);
 
