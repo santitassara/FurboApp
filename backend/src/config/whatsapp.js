@@ -54,12 +54,22 @@ async function iniciarWhatsapp() {
       const motivo = lastDisconnect?.error?.output?.statusCode;
       console.warn('WhatsApp desconectado, código:', motivo);
 
-      if (motivo !== DisconnectReason.loggedOut) {
-        console.log('Reconectando...');
-        iniciarWhatsapp().catch((error) => console.error('Error reconectando WhatsApp:', error.message));
-      } else {
+      const registrado = socket.authState.creds.registered;
+
+      if (motivo === DisconnectReason.loggedOut) {
         console.error('WhatsApp deslogueado. Borrá backend/data/whatsapp_auth y volvé a escanear el QR.');
+        return;
       }
+
+      if (!registrado) {
+        console.log('Aún no registrado — esperando que escanees el QR. No se reconecta automáticamente.');
+        return;
+      }
+
+      console.log('Reconectando en 5s...');
+      setTimeout(() => {
+        iniciarWhatsapp().catch((error) => console.error('Error reconectando WhatsApp:', error.message));
+      }, 5000);
     }
   });
 }
