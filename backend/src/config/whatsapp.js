@@ -30,6 +30,7 @@ async function iniciarWhatsapp() {
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
     printQRInTerminal: true,
+    browser: ['FurboBot', 'Chrome', '22.04.4'],
   });
 
   socket.ev.on('creds.update', saveCreds);
