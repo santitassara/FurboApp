@@ -66,6 +66,10 @@ const tieneFcmToken = columnasUsuarios.some((columna) => columna.name === 'fcmTo
 if (!tieneFcmToken) {
   db.exec('ALTER TABLE Usuarios ADD COLUMN fcmToken TEXT');
 }
+const tieneTelefono = columnasUsuarios.some((columna) => columna.name === 'telefono');
+if (!tieneTelefono) {
+  db.exec('ALTER TABLE Usuarios ADD COLUMN telefono TEXT UNIQUE');
+}
 const tieneHabilidadesEditadas = columnasUsuarios.some((columna) => columna.name === 'habilidadesEditadas');
 if (!tieneHabilidadesEditadas) {
   db.exec('ALTER TABLE Usuarios ADD COLUMN habilidadesEditadas INTEGER NOT NULL DEFAULT 0');

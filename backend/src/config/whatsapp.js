@@ -127,4 +127,20 @@ async function listarGruposDisponibles() {
   return Object.values(grupos).map((grupo) => ({ jid: grupo.id, nombre: grupo.subject }));
 }
 
-module.exports = { iniciarWhatsapp, obtenerEstadoConexion, enviarMensajeGrupo, listarGruposDisponibles };
+function obtenerSocket() {
+  return socket;
+}
+
+async function enviarMensajeDirecto(jid, texto) {
+  if (!socket || !conectado) {
+    console.warn(`WhatsApp desconectado, no se pudo enviar mensaje directo a ${jid}`);
+    return;
+  }
+  try {
+    await socket.sendMessage(jid, { text: texto });
+  } catch (error) {
+    console.error(`Error enviando mensaje directo a ${jid}:`, error.message);
+  }
+}
+
+module.exports = { iniciarWhatsapp, obtenerEstadoConexion, enviarMensajeGrupo, listarGruposDisponibles, obtenerSocket, enviarMensajeDirecto };

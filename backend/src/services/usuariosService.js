@@ -114,6 +114,12 @@ async function actualizarPosiciones(uid, { posicionPrincipal, posicionSecundaria
   return obtenerUsuario(uid);
 }
 
+function normalizarTelefono(valor) {
+  if (!valor) return null;
+  const soloDigitos = String(valor).replace(/\D/g, '');
+  return soloDigitos || null;
+}
+
 async function actualizarPerfil(uid, datos = {}) {
   const usuarioActual = db.prepare('SELECT * FROM Usuarios WHERE uid = ?').get(uid);
   const nombreCompleto = normalizarVacio(datos.nombreCompleto);
@@ -122,6 +128,7 @@ async function actualizarPerfil(uid, datos = {}) {
   const resistencia = normalizarVacio(datos.resistencia);
   const ritmoJuego = normalizarVacio(datos.ritmoJuego);
   const piernaHabil = normalizarVacio(datos.piernaHabil);
+  const telefono = normalizarTelefono(datos.telefono);
   // Las habilidades solo se pueden cargar la primera vez que el usuario edita su
   // perfil: una vez guardadas (habilidadesEditadas = 1), se ignora lo que venga
   // en el payload y se conservan los valores existentes (el motor de rating sigue
@@ -187,6 +194,7 @@ async function actualizarPerfil(uid, datos = {}) {
       resistencia = @resistencia,
       ritmoJuego = @ritmoJuego,
       piernaHabil = @piernaHabil,
+      telefono = @telefono,
       velocidad = @velocidad,
       pegada = @pegada,
       tocaPase = @tocaPase,
@@ -204,6 +212,7 @@ async function actualizarPerfil(uid, datos = {}) {
     resistencia,
     ritmoJuego,
     piernaHabil,
+    telefono,
     ...habilidades,
   });
   return obtenerUsuario(uid);
@@ -226,6 +235,7 @@ async function obtenerPerfilPublico(uid) {
     resistencia: fila.resistencia,
     ritmoJuego: fila.ritmoJuego,
     piernaHabil: fila.piernaHabil,
+    telefono: fila.telefono,
     velocidad: fila.velocidad,
     pegada: fila.pegada,
     tocaPase: fila.tocaPase,
