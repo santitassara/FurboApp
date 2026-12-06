@@ -73,10 +73,20 @@ async function iniciarWhatsapp() {
       const motivo = lastDisconnect?.error?.output?.statusCode;
       console.warn('WhatsApp desconectado, código:', motivo);
 
-      const registrado = socket.authState.creds.registered;
+      // Con login por QR, `registered` queda en false; `me` es lo que indica que
+      // el dispositivo ya está vinculado.
+      const registrado = socket.authState.creds.registered || !!socket.authState.creds.me;
 
       if (motivo === DisconnectReason.loggedOut) {
         console.error('WhatsApp deslogueado. Borrá backend/data/whatsapp_auth y volvé a escanear el QR.');
+        return;
+      }
+
+      // 515: WhatsApp lo manda justo después de vincular el QR y espera que el
+      // cliente se reconecte con las credenciales nuevas.
+      if (motivo === DisconnectReason.restartRequired) {
+        console.log('Reinicio requerido tras vincular — reconectando...');
+        iniciarWhatsapp().catch((error) => console.error('Error reconectando WhatsApp:', error.message));
         return;
       }
 
