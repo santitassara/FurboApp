@@ -20,6 +20,7 @@ async function iniciarWhatsapp() {
     default: makeWASocket,
     useMultiFileAuthState,
     DisconnectReason,
+    Browsers,
   } = require('@whiskeysockets/baileys');
 
   const { state, saveCreds } = await useMultiFileAuthState(resolverAuthDir());
@@ -30,7 +31,7 @@ async function iniciarWhatsapp() {
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
     printQRInTerminal: true,
-    browser: ['FurboBot', 'Chrome', '22.04.4'],
+    browser: Browsers.ubuntu('Chrome'),
   });
 
   socket.ev.on('creds.update', saveCreds);
