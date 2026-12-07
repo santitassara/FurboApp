@@ -1011,38 +1011,45 @@ function esChatPrivado(jid) {
   return (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')) && !jid.includes('@g.us');
 }
 
-async function resolverTelefonoDesdeJid(socket, jid) {
+async function resolverTelefonoDesdeJid(socket, jid, msgKey) {
   console.log('[BOT DEBUG] Resolviendo telefono para JID:', jid);
+  // 1) Usar senderPn del message key si está disponible (nuevo en Baileys 6.7.21+)
+  if (msgKey?.senderPn) {
+    const tel = msgKey.senderPn.split('@')[0].replace(/\D/g, '');
+    console.log('[BOT DEBUG] Telefono desde senderPn:', tel);
+    return tel;
+  }
+  // 2) JID directo @s.whatsapp.net
   if (jid.endsWith('@s.whatsapp.net')) {
     const tel = jid.split('@')[0].replace(/\D/g, '');
     console.log('[BOT DEBUG] JID directo, telefono:', tel);
     return tel;
   }
-  // LID: resolver a PN via lidMapping
+  // 3) LID: fallback a lidMapping si existe (poco común en versiones nuevas)
   if (jid.endsWith('@lid')) {
     const lidMapping = socket.signalRepository?.lidMapping;
     console.log('[BOT DEBUG] lidMapping disponible:', !!lidMapping, 'getPNForLID:', typeof lidMapping?.getPNForLID);
-    if (typeof lidMapping?.getPNForLID !== 'function') {
-      console.warn('[BOT DEBUG] getPNForLID no disponible');
-      return null;
+    if (typeof lidMapping?.getPNForLID === 'function') {
+      try {
+        const pn = await lidMapping.getPNForLID(jid);
+        console.log('[BOT DEBUG] PN resuelto via lidMapping:', pn);
+        if (pn) {
+          const tel = pn.split('@')[0].replace(/\D/g, '');
+          console.log('[BOT DEBUG] Telefono extraido:', tel);
+          return tel;
+        }
+      } catch (error) {
+        console.warn('[BOT] No se pudo resolver PN para LID:', jid, error.message);
+      }
     }
-    try {
-      const pn = await lidMapping.getPNForLID(jid);
-      console.log('[BOT DEBUG] PN resuelto:', pn);
-      if (!pn) return null;
-      const tel = pn.split('@')[0].replace(/\D/g, '');
-      console.log('[BOT DEBUG] Telefono extraido:', tel);
-      return tel;
-    } catch (error) {
-      console.warn('[BOT] No se pudo resolver PN para LID:', jid, error.message);
-      return null;
-    }
+    console.warn('[BOT DEBUG] getPNForLID no disponible');
+    return null;
   }
   return null;
 }
 
-async function obtenerUsuarioIdDesdeJid(socket, jid) {
-  const telefono = await resolverTelefonoDesdeJid(socket, jid);
+async function obtenerUsuarioIdDesdeJid(socket, jid, msgKey) {
+  const telefono = await resolverTelefonoDesdeJid(socket, jid, msgKey);
   console.log('[BOT DEBUG] Telefono final:', telefono);
   if (!telefono) return null;
   const usuario = db.prepare('SELECT uid FROM Usuarios WHERE telefono = ?').get(telefono);
@@ -1090,7 +1097,7 @@ function registrarListenerBot(socket) {
       await socket.sendPresenceUpdate('composing', chatId);
 
       if (isPrivate && text) {
-        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId);
+        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId, msg.key);
         if (!usuarioId) {
           await socket.sendMessage(chatId, { text: '❌ No estás registrado en FurboApp. Registrate en la app con tu número de teléfono.' });
           return;
@@ -1110,7 +1117,7 @@ function registrarListenerBot(socket) {
       }
 
       if (isPrivate && interactiveResponse) {
-        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId);
+        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId, msg.key);
         if (!usuarioId) return;
 
         if (interactiveResponse.selectedRowId) {
