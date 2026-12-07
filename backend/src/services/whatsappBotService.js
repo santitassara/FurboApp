@@ -1008,11 +1008,32 @@ async function obtenerLidPropio(socket) {
 const menuService = require('./whatsappMenuService');
 
 function esChatPrivado(jid) {
-  return jid.endsWith('@s.whatsapp.net') && !jid.includes('@g.us') && !jid.includes('@lid');
+  return (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')) && !jid.includes('@g.us');
 }
 
-async function obtenerUsuarioIdDesdeJid(jid) {
-  const telefono = jid.split('@')[0].replace(/\D/g, '');
+async function resolverTelefonoDesdeJid(socket, jid) {
+  if (jid.endsWith('@s.whatsapp.net')) {
+    return jid.split('@')[0].replace(/\D/g, '');
+  }
+  // LID: resolver a PN via lidMapping
+  if (jid.endsWith('@lid')) {
+    const lidMapping = socket.signalRepository?.lidMapping;
+    if (typeof lidMapping?.getPNForLID !== 'function') return null;
+    try {
+      const pn = await lidMapping.getPNForLID(jid);
+      if (!pn) return null;
+      return pn.split('@')[0].replace(/\D/g, '');
+    } catch (error) {
+      console.warn('[BOT] No se pudo resolver PN para LID:', jid, error.message);
+      return null;
+    }
+  }
+  return null;
+}
+
+async function obtenerUsuarioIdDesdeJid(socket, jid) {
+  const telefono = await resolverTelefonoDesdeJid(socket, jid);
+  if (!telefono) return null;
   const usuario = db.prepare('SELECT uid FROM Usuarios WHERE telefono = ?').get(telefono);
   return usuario?.uid;
 }
@@ -1057,7 +1078,7 @@ function registrarListenerBot(socket) {
       await socket.sendPresenceUpdate('composing', chatId);
 
       if (isPrivate && text) {
-        const usuarioId = await obtenerUsuarioIdDesdeJid(chatId);
+        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId);
         if (!usuarioId) {
           await socket.sendMessage(chatId, { text: '❌ No estás registrado en FurboApp. Registrate en la app con tu número de teléfono.' });
           return;
@@ -1077,7 +1098,7 @@ function registrarListenerBot(socket) {
       }
 
       if (isPrivate && interactiveResponse) {
-        const usuarioId = await obtenerUsuarioIdDesdeJid(chatId);
+        const usuarioId = await obtenerUsuarioIdDesdeJid(socket, chatId);
         if (!usuarioId) return;
 
         if (interactiveResponse.selectedRowId) {
