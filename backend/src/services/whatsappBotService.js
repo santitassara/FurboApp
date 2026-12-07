@@ -1012,17 +1012,27 @@ function esChatPrivado(jid) {
 }
 
 async function resolverTelefonoDesdeJid(socket, jid) {
+  console.log('[BOT DEBUG] Resolviendo telefono para JID:', jid);
   if (jid.endsWith('@s.whatsapp.net')) {
-    return jid.split('@')[0].replace(/\D/g, '');
+    const tel = jid.split('@')[0].replace(/\D/g, '');
+    console.log('[BOT DEBUG] JID directo, telefono:', tel);
+    return tel;
   }
   // LID: resolver a PN via lidMapping
   if (jid.endsWith('@lid')) {
     const lidMapping = socket.signalRepository?.lidMapping;
-    if (typeof lidMapping?.getPNForLID !== 'function') return null;
+    console.log('[BOT DEBUG] lidMapping disponible:', !!lidMapping, 'getPNForLID:', typeof lidMapping?.getPNForLID);
+    if (typeof lidMapping?.getPNForLID !== 'function') {
+      console.warn('[BOT DEBUG] getPNForLID no disponible');
+      return null;
+    }
     try {
       const pn = await lidMapping.getPNForLID(jid);
+      console.log('[BOT DEBUG] PN resuelto:', pn);
       if (!pn) return null;
-      return pn.split('@')[0].replace(/\D/g, '');
+      const tel = pn.split('@')[0].replace(/\D/g, '');
+      console.log('[BOT DEBUG] Telefono extraido:', tel);
+      return tel;
     } catch (error) {
       console.warn('[BOT] No se pudo resolver PN para LID:', jid, error.message);
       return null;
@@ -1033,8 +1043,10 @@ async function resolverTelefonoDesdeJid(socket, jid) {
 
 async function obtenerUsuarioIdDesdeJid(socket, jid) {
   const telefono = await resolverTelefonoDesdeJid(socket, jid);
+  console.log('[BOT DEBUG] Telefono final:', telefono);
   if (!telefono) return null;
   const usuario = db.prepare('SELECT uid FROM Usuarios WHERE telefono = ?').get(telefono);
+  console.log('[BOT DEBUG] Usuario encontrado:', !!usuario, usuario?.uid);
   return usuario?.uid;
 }
 
