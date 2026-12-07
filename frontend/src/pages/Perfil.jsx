@@ -601,7 +601,21 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
   const posicionesIguales =
     datos.posicionPrincipal && datos.posicionSecundaria && datos.posicionPrincipal === datos.posicionSecundaria;
   const posicionesSinElegir = !datos.posicionPrincipal || !datos.posicionSecundaria;
-  const puedeGuardar = datos.posicionPrincipal && datos.posicionSecundaria && !posicionesIguales && !guardando;
+
+  const hayCambios = useMemo(() => {
+    if (!perfil) return false;
+    const campos = ['nombreCompleto', 'fechaNacimiento', 'posicionPrincipal', 'posicionSecundaria',
+                    'piernaHabil', 'telefono', 'resistencia', 'ritmoJuego'];
+    return campos.some((campo) => {
+      const actual = datos[campo] || '';
+      const original = campo === 'fechaNacimiento'
+        ? (perfil[campo] ? perfil[campo].slice(0, 10) : '')
+        : (perfil[campo] || '');
+      return actual !== original;
+    });
+  }, [datos, perfil]);
+
+  const puedeGuardar = hayCambios && !guardando;
 
   // Filtrar efectos que son personalizables (memoizado para evitar referencias nuevas)
   const efectosPersonalizables = useMemo(
@@ -1192,8 +1206,8 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
         {error && <p className={styles.error}>{error}</p>}
         {guardado && !error && <p className={styles.exito}>Perfil guardado.</p>}
 
-        <Boton type="submit" disabled={habilidadesBloqueadas || !puedeGuardar}>
-          {habilidadesBloqueadas ? 'Perfil guardado' : guardando ? 'Guardando…' : 'Guardar perfil'}
+        <Boton type="submit" disabled={!puedeGuardar}>
+          {guardando ? 'Guardando…' : 'Guardar perfil'}
         </Boton>
         </form>
       </div>
