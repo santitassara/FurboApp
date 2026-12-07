@@ -43,63 +43,57 @@ function obtenerProximoPartido(grupoId) {
     .get(grupoId);
 }
 
-async function enviarListaInteractiva(jid, titulo, descripcion, secciones, textoPie = '') {
+// Baileys no soporta enviar listMessage/buttonsMessage (cae en prepareWAMessageMedia
+// y tira "Invalid media type"), y WhatsApp tampoco los muestra si vienen de un
+// cliente no oficial. Por eso los menús se mandan como texto numerado y el usuario
+// responde con el número de la opción. Se guarda por chat qué significa cada número.
+const opcionesPendientesPorChat = new Map(); // jid -> [{ tipo: 'fila' | 'boton', id }]
+const grupoActivoPorChat = new Map(); // jid -> grupoId del último menú de grupo mostrado
+
+const SECCIONES_MENU = ['menu_grupo', 'grupos', 'acciones'];
+
+async function enviarTextoMenu(jid, texto) {
   const socket = whatsappConfig.obtenerSocket?.();
   if (!socket) {
     console.warn('[MENU] Socket no disponible');
     return false;
   }
-
   try {
-    const mensaje = {
-      title: titulo,
-      description: descripcion,
-      buttonText: 'Ver opciones',
-      sections: secciones.map((sec, i) => ({
-        title: sec.titulo || `Sección ${i + 1}`,
-        rows: sec.opciones.map((opt, j) => ({
-          title: opt.titulo,
-          description: opt.descripcion,
-          rowId: `${sec.id}_${opt.id}`,
-        })),
-      })),
-      footerText: textoPie,
-    };
-
-    await socket.sendMessage(jid, { listMessage: mensaje });
+    await socket.sendMessage(jid, { text: texto });
     return true;
   } catch (error) {
-    console.error('[MENU] Error enviando lista interactiva:', error.message);
+    console.error('[MENU] Error enviando menú:', error.message);
     return false;
   }
 }
 
+async function enviarListaInteractiva(jid, titulo, descripcion, secciones, textoPie = '') {
+  const opciones = [];
+  const bloques = [`*${titulo}*`, descripcion].filter(Boolean);
+
+  for (const sec of secciones) {
+    const lineas = sec.titulo ? [`_${sec.titulo}_`] : [];
+    for (const opt of sec.opciones) {
+      opciones.push({ tipo: 'fila', id: `${sec.id}_${opt.id}` });
+      const detalle = opt.descripcion ? ` — ${opt.descripcion}` : '';
+      lineas.push(`*${opciones.length}.* ${opt.titulo}${detalle}`);
+    }
+    bloques.push(lineas.join('\n'));
+  }
+
+  bloques.push(`Respondé con el número de la opción.${textoPie ? `\n${textoPie}` : ''}`);
+  opcionesPendientesPorChat.set(jid, opciones);
+  return enviarTextoMenu(jid, bloques.join('\n\n'));
+}
+
 async function enviarBotonesInteractivos(jid, titulo, descripcion, botones, textoPie = '') {
-  const socket = whatsappConfig.obtenerSocket?.();
-  if (!socket) {
-    console.warn('[MENU] Socket no disponible');
-    return false;
-  }
+  const opciones = botones.map((btn) => ({ tipo: 'boton', id: btn.id }));
+  const lineas = botones.map((btn, i) => `*${i + 1}.* ${btn.titulo}`);
+  const bloques = [`*${titulo}*`, descripcion, lineas.join('\n')].filter(Boolean);
 
-  try {
-    const mensaje = {
-      contentText: descripcion,
-      footerText: textoPie,
-      headerType: 1, // 1 = text
-      text: titulo,
-      buttons: botones.map((btn, i) => ({
-        buttonId: btn.id,
-        buttonText: { displayText: btn.titulo },
-        type: 1,
-      })),
-    };
-
-    await socket.sendMessage(jid, { buttonsMessage: mensaje });
-    return true;
-  } catch (error) {
-    console.error('[MENU] Error enviando botones interactivos:', error.message);
-    return false;
-  }
+  bloques.push(`Respondé con el número de la opción.${textoPie ? `\n${textoPie}` : ''}`);
+  opcionesPendientesPorChat.set(jid, opciones);
+  return enviarTextoMenu(jid, bloques.join('\n\n'));
 }
 
 async function mostrarMenuPrincipal(jid, usuarioId) {
@@ -149,6 +143,8 @@ async function mostrarMenuGrupo(jid, grupoId, usuarioId) {
 
   const miembro = db.prepare('SELECT * FROM UsuariosGrupos WHERE grupoId = ? AND usuarioId = ?').get(grupoId, usuarioId);
   if (!miembro) return;
+
+  grupoActivoPorChat.set(jid, grupoId);
 
   const partido = obtenerProximoPartido(grupoId);
   const hayPartido = !!partido;
@@ -219,7 +215,10 @@ async function mostrarMenuAnotarse(jid, grupoId, usuarioId) {
 }
 
 async function procesarSeleccionMenu(jid, usuarioId, rowId) {
-  const [seccionId, opcionId] = rowId.split('_');
+  // Los ids de sección y de opción pueden tener "_" (ej: menu_grupo_info_partido),
+  // así que se separa por prefijo conocido en vez de split('_').
+  const seccionId = SECCIONES_MENU.find((sec) => rowId.startsWith(`${sec}_`));
+  const opcionId = seccionId ? rowId.slice(seccionId.length + 1) : rowId;
 
   switch (seccionId) {
     case 'grupos':
@@ -243,8 +242,9 @@ async function procesarBoton(jid, usuarioId, buttonId) {
   }
   if (buttonId === 'volver_grupo') {
     const grupos = obtenerGruposDelUsuario(usuarioId);
-    if (grupos.length === 1) {
-      await mostrarMenuGrupo(jid, grupos[0].id, usuarioId);
+    const grupoActivo = grupos.find((g) => g.id === grupoActivoPorChat.get(jid));
+    if (grupoActivo || grupos.length === 1) {
+      await mostrarMenuGrupo(jid, (grupoActivo || grupos[0]).id, usuarioId);
     } else {
       await mostrarMenuPrincipal(jid, usuarioId);
     }
@@ -300,7 +300,7 @@ async function procesarAccionRapida(jid, usuarioId, accion) {
 
 async function procesarOpcionGrupo(jid, usuarioId, opcion) {
   const grupos = obtenerGruposDelUsuario(usuarioId);
-  const grupo = grupos[0];
+  const grupo = grupos.find((g) => g.id === grupoActivoPorChat.get(jid)) || grupos[0];
   if (!grupo) return;
 
   const grupoId = grupo.id;
@@ -696,6 +696,26 @@ async function manejarMensajeDirecto(jid, texto, usuarioId) {
 
   if (textoLower === 'volver' || textoLower === 'atras' || textoLower === 'atrás') {
     await mostrarMenuPrincipal(jid, usuarioId);
+    return true;
+  }
+
+  // Respuesta numérica a un menú de texto enviado antes
+  if (/^\d+$/.test(textoLower)) {
+    const opciones = opcionesPendientesPorChat.get(jid);
+    if (!opciones) {
+      await mostrarMenuPrincipal(jid, usuarioId);
+      return true;
+    }
+    const opcion = opciones[Number(textoLower) - 1];
+    if (!opcion) {
+      await whatsappConfig.enviarMensajeDirecto?.(jid, `Opción inválida. Elegí un número del 1 al ${opciones.length}, o escribí "menu".`);
+      return true;
+    }
+    if (opcion.tipo === 'fila') {
+      await procesarSeleccionMenu(jid, usuarioId, opcion.id);
+    } else {
+      await procesarBoton(jid, usuarioId, opcion.id);
+    }
     return true;
   }
 
