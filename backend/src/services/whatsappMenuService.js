@@ -52,9 +52,8 @@ async function enviarListaInteractiva(jid, titulo, descripcion, secciones, texto
 
   try {
     const mensaje = {
-      text: descripcion,
-      footer: textoPie,
       title: titulo,
+      description: descripcion,
       buttonText: 'Ver opciones',
       sections: secciones.map((sec, i) => ({
         title: sec.titulo || `Sección ${i + 1}`,
@@ -64,9 +63,10 @@ async function enviarListaInteractiva(jid, titulo, descripcion, secciones, texto
           rowId: `${sec.id}_${opt.id}`,
         })),
       })),
+      footerText: textoPie,
     };
 
-    await socket.sendMessage(jid, { interactive: { type: 'list', ...mensaje } });
+    await socket.sendMessage(jid, { listMessage: mensaje });
     return true;
   } catch (error) {
     console.error('[MENU] Error enviando lista interactiva:', error.message);
@@ -83,9 +83,10 @@ async function enviarBotonesInteractivos(jid, titulo, descripcion, botones, text
 
   try {
     const mensaje = {
-      text: descripcion,
-      footer: textoPie,
-      title: titulo,
+      contentText: descripcion,
+      footerText: textoPie,
+      headerType: 1, // 1 = text
+      text: titulo,
       buttons: botones.map((btn, i) => ({
         buttonId: btn.id,
         buttonText: { displayText: btn.titulo },
@@ -93,7 +94,7 @@ async function enviarBotonesInteractivos(jid, titulo, descripcion, botones, text
       })),
     };
 
-    await socket.sendMessage(jid, { interactive: { type: 'button', ...mensaje } });
+    await socket.sendMessage(jid, { buttonsMessage: mensaje });
     return true;
   } catch (error) {
     console.error('[MENU] Error enviando botones interactivos:', error.message);
