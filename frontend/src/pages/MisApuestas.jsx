@@ -9,6 +9,7 @@ import {
   ESTADOS_APUESTA_COLORES,
   TIPOS_APUESTA_ETIQUETAS,
   TIPOS_APUESTA_ICONOS,
+  esTipoJugador,
   formatearMonto,
   formatearGanancia,
   formatearCuota,
@@ -173,7 +174,9 @@ export default function MisApuestas() {
                 <div className={styles.infoFila}>
                   <span className={styles.infoEtiqueta}>Predicción</span>
                   <span className={clsx(styles.infoValor, styles.prediccion)}>
-                    {apuesta.seleccion}
+                    {esTipoJugador(apuesta.tipo) && apuesta.seleccionNombre
+                      ? apuesta.seleccionNombre
+                      : apuesta.seleccion}
                   </span>
                 </div>
 

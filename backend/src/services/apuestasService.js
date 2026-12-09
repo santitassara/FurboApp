@@ -281,9 +281,11 @@ async function crearApuestas(partidoId, grupoId, usuarioId, apuestasInput) {
 
 async function obtenerMisApuestas(usuarioId, grupoId) {
   let query = `
-    SELECT a.*, p.fecha as partidoFecha, p.rival, p.estadio, p.estado as partidoEstado
+    SELECT a.*, p.fecha as partidoFecha, p.rival, p.estadio, p.estado as partidoEstado,
+           u_sel.nombre as seleccionNombre
     FROM Apuestas a
     JOIN Partidos p ON a.partidoId = p.id
+    LEFT JOIN Usuarios u_sel ON a.tipo IN ('goal_scorer_anytime', 'goal_scorer_first', 'assist_provider', 'mvp') AND a.seleccion = u_sel.uid
     WHERE a.usuarioId = ?
   `;
   const params = [usuarioId];
@@ -495,9 +497,11 @@ async function obtenerApuestasPartido(partidoId, grupoId) {
   if (!partido) throw crearError('Partido no encontrado', 404);
 
   const apuestas = db.prepare(`
-    SELECT a.*, u.nombre as usuarioNombre, u.uid as usuarioUid
+    SELECT a.*, u.nombre as usuarioNombre, u.uid as usuarioUid,
+           u_sel.nombre as seleccionNombre
     FROM Apuestas a
     JOIN Usuarios u ON a.usuarioId = u.uid
+    LEFT JOIN Usuarios u_sel ON a.tipo IN ('goal_scorer_anytime', 'goal_scorer_first', 'assist_provider', 'mvp') AND a.seleccion = u_sel.uid
     WHERE a.partidoId = ?
     ORDER BY a.fechaCreacion ASC
   `).all(partidoId);

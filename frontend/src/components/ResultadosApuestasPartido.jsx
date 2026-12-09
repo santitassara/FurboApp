@@ -7,6 +7,7 @@ import {
   ESTADOS_APUESTA_COLORES,
   TIPOS_APUESTA_ETIQUETAS,
   TIPOS_APUESTA_ICONOS,
+  esTipoJugador,
   formatearMonto,
   formatearGanancia,
 } from '../constants/apuestas';
@@ -171,7 +172,9 @@ export default function ResultadosApuestasPartido({ partidoId, partidoEstado, pa
                             {TIPOS_APUESTA_ETIQUETAS[apuesta.tipo]}
                           </span>
                           <span className={styles.apuestaSeleccion}>
-                            {apuesta.seleccion}
+                            {esTipoJugador(apuesta.tipo) && apuesta.seleccionNombre
+                              ? apuesta.seleccionNombre
+                              : apuesta.seleccion}
                           </span>
                           <span className={clsx(styles.apuestaCuota, styles.monospace)}>
                             {apuesta.cuota.toFixed(2)}x
