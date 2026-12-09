@@ -231,6 +231,27 @@ export default function MisPremios() {
   const [partidosCargando, setPartidosCargando] = useState(false);
   const [compraSeleccionada, setCompraSeleccionada] = useState(null);
 
+  // Custom title/emoji input modal
+  const [customInputModalAbierto, setCustomInputModalAbierto] = useState(false);
+  const [customInputTipo, setCustomInputTipo] = useState(null); // 'titulo_personalizado' | 'emoji_personalizado'
+  const [customInputCompraId, setCustomInputCompraId] = useState(null);
+  const [customInputValor, setCustomInputValor] = useState('');
+  const [customInputCargando, setCustomInputCargando] = useState(false);
+  const [customInputError, setCustomInputError] = useState('');
+
+  const OPCIONES_EMOJIS_SUGERIDOS = [
+    '😀', '😎', '🤩', '🥳', '😍', '🤠', '😇', '🤯',
+    '😈', '👑', '💎', '🔥', '⚡', '💪', '🏆', '⭐',
+    '🎯', '🚀', '💰', '🎪', '🤖', '🦸', '🧙', '🦹',
+  ];
+
+  const OPCIONES_TITULOS_SUGERIDOS = [
+    'El 10', 'El Capitán', 'La Bestia', 'El Muro', 'El Motor',
+    'El Cerebro', 'El Maguito', 'El Rayo', 'El Tanque', 'El Pistolero',
+    'El Arquero', 'El Jefe', 'La Leyenda', 'El Crack', 'El Fenómeno',
+    'El Titán', 'El Maestrico', 'El Pulga', 'El Toro', 'El Águila',
+  ];
+
   const cargarSaldo = useCallback(async () => {
     if (!grupoActivo) return;
     try {
@@ -361,6 +382,38 @@ export default function MisPremios() {
     setPartidosDisponibles([]);
   }, []);
 
+  const handleCerrarCustomInputModal = useCallback(() => {
+    setCustomInputModalAbierto(false);
+    setCustomInputTipo(null);
+    setCustomInputCompraId(null);
+    setCustomInputValor('');
+    setCustomInputError('');
+  }, []);
+
+  const handleConfirmarCustomInput = useCallback(async () => {
+    if (!customInputValor.trim()) {
+      setCustomInputError('Por favor ingresa un valor');
+      return;
+    }
+    if (!customInputCompraId || !customInputTipo) return;
+
+    setCustomInputCargando(true);
+    setCustomInputError('');
+    try {
+      const metadata = customInputTipo === 'titulo_personalizado'
+        ? { titulo: customInputValor.trim() }
+        : { emoji: customInputValor.trim() };
+      await usarPremio(grupoActivo.id, customInputCompraId, metadata);
+      invalidateEfectosCache(grupoActivo.id);
+      await cargarTodo();
+      handleCerrarCustomInputModal();
+    } catch (err) {
+      setCustomInputError(err.message || 'Error al activar el premio');
+    } finally {
+      setCustomInputCargando(false);
+    }
+  }, [customInputValor, customInputCompraId, customInputTipo, grupoActivo, cargarTodo, handleCerrarCustomInputModal]);
+
   const handleUsarPremioConPartido = useCallback(
     async (compraId, partidoId) => {
       try {
@@ -386,6 +439,16 @@ export default function MisPremios() {
         if (necesitaPartido) {
           // Show match selector instead of using directly
           handleAbrirMatchSelector(compraId);
+          return;
+        }
+
+        // Check if this is a custom title/emoji prize that needs user input
+        if (premio.clave === 'titulo_personalizado' || premio.clave === 'emoji_personalizado') {
+          setCustomInputTipo(premio.clave);
+          setCustomInputCompraId(compraId);
+          setCustomInputValor('');
+          setCustomInputError('');
+          setCustomInputModalAbierto(true);
           return;
         }
       }
@@ -715,6 +778,68 @@ export default function MisPremios() {
                   ))}
                 </ul>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Title/Emoji Input Modal */}
+      {customInputModalAbierto && (
+        <div className={styles.modalOverlay} onClick={handleCerrarCustomInputModal} role="dialog" aria-modal="true" aria-labelledby="custom-input-title">
+          <div className={styles.modalPartido} onClick={(e) => e.stopPropagation()}>
+            <header className={styles.modalHeader}>
+              <h3 id="custom-input-title" className={styles.modalTitulo}>
+                {customInputTipo === 'titulo_personalizado' ? '📛 Ingresa tu título personalizado' : '😀 Ingresa tu emoji personalizado'}
+              </h3>
+              <button className={styles.modalCerrar} onClick={handleCerrarCustomInputModal} aria-label="Cerrar">✕</button>
+            </header>
+            {customInputError && <div className={styles.error}>{customInputError}</div>}
+            <div className={styles.modalContenido}>
+              <div className={styles.customInputContainer}>
+                <label className={styles.customInputLabel}>
+                  {customInputTipo === 'titulo_personalizado' ? 'Tu título:' : 'Tu emoji:'}
+                </label>
+                <div className={styles.customInputWrapper}>
+                  <input
+                    type="text"
+                    list={`custom-suggestions-${customInputTipo}`}
+                    value={customInputValor}
+                    onChange={(e) => setCustomInputValor(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && !customInputCargando && handleConfirmarCustomInput()}
+                    className={styles.customInput}
+                    placeholder={customInputTipo === 'titulo_personalizado' ? 'Ej: El Crack, La Leyenda, Mi Apodo...' : 'Ej: 😎, 🔥, 🏆, ⚡...'}
+                    maxLength={customInputTipo === 'titulo_personalizado' ? 50 : 4}
+                    autoFocus
+                    disabled={customInputCargando}
+                  />
+                  <datalist id={`custom-suggestions-${customInputTipo}`}>
+                    {customInputTipo === 'titulo_personalizado'
+                      ? OPCIONES_TITULOS_SUGERIDOS.map((t) => <option key={t} value={t} />)
+                      : OPCIONES_EMOJIS_SUGERIDOS.map((e) => <option key={e} value={e} />)}
+                  </datalist>
+                </div>
+                <p className={styles.customInputHint}>
+                  {customInputTipo === 'titulo_personalizado'
+                    ? 'Escribe tu título personalizado o elige de las sugerencias. Máx 50 caracteres.'
+                    : 'Escribe o pega tu emoji personalizado o elige de las sugerencias. Máx 4 caracteres.'}
+                </p>
+              </div>
+              <div className={styles.modalActions}>
+                <Boton
+                  variante="secundario"
+                  onClick={handleCerrarCustomInputModal}
+                  disabled={customInputCargando}
+                >
+                  Cancelar
+                </Boton>
+                <Boton
+                  variante="primario"
+                  onClick={handleConfirmarCustomInput}
+                  disabled={customInputCargando || !customInputValor.trim()}
+                >
+                  {customInputCargando ? 'Activando…' : 'Confirmar y activar'}
+                </Boton>
+              </div>
             </div>
           </div>
         </div>

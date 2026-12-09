@@ -1109,15 +1109,20 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
                       </>
                     ) : (
                       <>
-                        <select
+                        <input
+                          type="text"
+                          list={`emoji-options-${efecto.id}`}
                           value={valorActual || emojiActual}
                           onChange={(evento) => handleCambioEfecto(efecto, evento.target.value)}
                           className={styles.selectEfecto}
-                        >
+                          placeholder="Escribe tu emoji"
+                          maxLength="4"
+                        />
+                        <datalist id={`emoji-options-${efecto.id}`}>
                           {OPCIONES_EMOJIS.map((emoji) => (
-                            <option key={emoji} value={emoji}>{emoji}</option>
+                            <option key={emoji} value={emoji} />
                           ))}
-                        </select>
+                        </datalist>
                         <span className={styles.emojiPreview}>{valorActual || emojiActual}</span>
                         {tieneCompraDisponible && <span className={styles.purchaseHint}>✨ Tienes un cambio de emoji disponible</span>}
                       </>
@@ -1145,15 +1150,20 @@ function PerfilEditar({ perfil, actualizarMiPerfil, subirFotoPerfil, efectos = [
                       </>
                     ) : (
                       <>
-                        <select
+                        <input
+                          type="text"
+                          list={`titulo-options-${efecto.id}`}
                           value={valorActual || tituloActual}
                           onChange={(evento) => handleCambioEfecto(efecto, evento.target.value)}
                           className={styles.selectEfecto}
-                        >
+                          placeholder="Escribe tu título"
+                          maxLength="50"
+                        />
+                        <datalist id={`titulo-options-${efecto.id}`}>
                           {OPCIONES_TITULOS.map((titulo) => (
-                            <option key={titulo.valor} value={titulo.valor}>{titulo.nombre}</option>
+                            <option key={titulo.valor} value={titulo.valor} />
                           ))}
-                        </select>
+                        </datalist>
                         {tieneCompraDisponible && <span className={styles.purchaseHint}>✨ Tienes un cambio de título disponible</span>}
                       </>
                     )}
