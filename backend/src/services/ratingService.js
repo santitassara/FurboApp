@@ -215,4 +215,26 @@ async function cerrarVotacionesVencidas() {
   }
 }
 
-module.exports = { calcularPromedioOlimpico, cerrarVotacion, cerrarVotacionesVencidas, inicializarHabilidades, procesarPartido };
+async function calcularRatingPromedio(usuarioId, grupoId, anio) {
+  const inicio = `${anio}-01-01`;
+  const fin = `${anio}-12-31`;
+
+  const rendimientos = db
+    .prepare(
+      `SELECT rj.puntaje
+       FROM RendimientosJugador rj
+       JOIN Partidos p ON rj.partidoId = p.id
+       WHERE rj.jugadorId = ? AND p.grupoId = ? AND p.estado = 'jugado'
+       AND p.fecha BETWEEN ? AND ?`
+    )
+    .all(usuarioId, grupoId, inicio, fin);
+
+  if (rendimientos.length === 0) return null;
+
+  const puntajes = rendimientos.map(r => r.puntaje).sort((a, b) => a - b);
+  const recortados = puntajes.length > 4 ? puntajes.slice(1, -1) : puntajes;
+  const suma = recortados.reduce((a, b) => a + b, 0);
+  return (suma / recortados.length) * 10;
+}
+
+module.exports = { calcularPromedioOlimpico, cerrarVotacion, cerrarVotacionesVencidas, inicializarHabilidades, procesarPartido, calcularRatingPromedio };

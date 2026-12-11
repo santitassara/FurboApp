@@ -509,6 +509,56 @@ async function obtenerApuestasPartido(partidoId, grupoId) {
   return apuestas;
 }
 
+async function obtenerResumenApuestasUsuario(grupoId, anio, usuarioId) {
+  const inicio = `${anio}-01-01`;
+  const fin = `${anio}-12-31`;
+
+  const apuestas = db.prepare(`
+    SELECT a.*, p.fecha as partidoFecha
+    FROM Apuestas a
+    JOIN Partidos p ON a.partidoId = p.id
+    WHERE a.usuarioId = ? AND p.grupoId = ? AND a.estado != 'pendiente'
+      AND p.fecha BETWEEN ? AND ?
+    ORDER BY p.fecha ASC
+  `).all(usuarioId, grupoId, inicio, fin);
+
+  let totalApostado = 0;
+  let totalGanado = 0;
+  let ganadas = 0;
+  let perdidas = 0;
+  let reembolsadas = 0;
+  let mejorCuota = 1;
+
+  for (const a of apuestas) {
+    totalApostado += a.monto;
+    if (a.estado === 'ganada') {
+      totalGanado += a.gananciaReal || 0;
+      ganadas++;
+      if (a.cuota > mejorCuota) mejorCuota = a.cuota;
+    } else if (a.estado === 'perdida') {
+      perdidas++;
+    } else if (a.estado === 'reembolsada') {
+      reembolsadas++;
+    }
+  }
+
+  const puntosNetos = totalGanado - totalApostado;
+  const totalResueltas = ganadas + perdidas;
+  const porcentajeAcierto = totalResueltas > 0 ? ((ganadas / totalResueltas) * 100).toFixed(1) : '0.0';
+
+  return {
+    totalApuestas: apuestas.length,
+    totalApostado,
+    totalGanado,
+    puntosNetos,
+    ganadas,
+    perdidas,
+    reembolsadas,
+    porcentajeAcierto: parseFloat(porcentajeAcierto),
+    mejorCuota: mejorCuota > 1 ? mejorCuota.toFixed(1) : '1.0',
+  };
+}
+
 module.exports = {
   obtenerSaldo,
   obtenerSaldoDisponible,
@@ -520,5 +570,6 @@ module.exports = {
   obtenerMisApuestas,
   resolverPartido,
   reembolsarPartido,
-  obtenerApuestasPartido
+  obtenerApuestasPartido,
+  obtenerResumenApuestasUsuario
 };
