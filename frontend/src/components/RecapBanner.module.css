@@ -1,0 +1,221 @@
+.banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0 0 1.5rem;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(234, 179, 8, 0.18) 0%, transparent 55%),
+    linear-gradient(160deg, #123321 0%, #0a1a11 100%);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #fff;
+  animation: entrar 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.glow {
+  position: absolute;
+  top: -60px;
+  left: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.25);
+  filter: blur(60px);
+  pointer-events: none;
+}
+
+.cerrar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+}
+
+.cerrar svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cerrar:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.cerrar:focus-visible,
+.cta:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+.cabecera {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-right: 2.5rem;
+}
+
+.icono {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.3), rgba(234, 179, 8, 0.08));
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  box-shadow: 0 0 24px rgba(234, 179, 8, 0.25);
+}
+
+.textos {
+  min-width: 0;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fde047;
+}
+
+.titulo {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.subtitulo {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.stats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 0.5rem;
+}
+
+.stat,
+.premio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.premio {
+  background: rgba(234, 179, 8, 0.1);
+  border-color: rgba(234, 179, 8, 0.3);
+}
+
+.statValor,
+.premioValor {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.premioValor {
+  font-size: 1.125rem;
+  color: #fde047;
+}
+
+.statLabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.cta {
+  position: relative;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #eab308);
+  color: #1a1200;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.3);
+  transition: transform 150ms, box-shadow 150ms;
+}
+
+.cta svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 150ms;
+}
+
+.cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px rgba(234, 179, 8, 0.4);
+}
+
+.cta:hover svg {
+  transform: translateX(3px);
+}
+
+@media (min-width: 640px) {
+  .banner {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'cabecera cabecera'
+      'stats cta';
+    align-items: end;
+    padding: 1.75rem;
+  }
+
+  .cabecera { grid-area: cabecera; }
+  .stats { grid-area: stats; }
+
+  .cta {
+    grid-area: cta;
+    align-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner { animation: none; }
+  .cta, .cta svg, .cerrar { transition: none; }
+}
