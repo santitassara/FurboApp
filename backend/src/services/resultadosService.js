@@ -4,6 +4,7 @@ const partidosService = require('./partidosService');
 const usuariosService = require('./usuariosService');
 const invitadosService = require('./invitadosService');
 const gruposService = require('./gruposService');
+const rewardPointsService = require('./rewardPointsService');
 const { calcularPromedioOlimpico } = require('../utils/promedioOlimpico');
 
 // En modo plantel los goles de nuestros jugadores se guardan con equipo fijo 'A'
@@ -169,6 +170,8 @@ async function guardarResultado(partidoId, grupoId, payload = {}) {
   });
   guardar();
 
+  await rewardPointsService.procesarRendimientoPartido(partidoId, grupoId);
+
   return obtenerResultado(partidoId, grupoId);
 }
 
@@ -303,6 +306,8 @@ async function guardarResultadoPlantel(partido, grupoId, payload = {}) {
     );
   });
   guardar();
+
+  await rewardPointsService.procesarRendimientoPartido(partidoId, grupoId);
 
   return obtenerResultado(partidoId, grupoId, true);
 }

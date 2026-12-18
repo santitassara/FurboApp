@@ -4,6 +4,7 @@ const partidosService = require('./partidosService');
 const resultadosService = require('./resultadosService');
 const inscripcionesService = require('./inscripcionesService');
 const votosService = require('./votosService');
+const rewardPointsService = require('./rewardPointsService');
 const { CUOTAS, obtenerCuota, obtenerOpcionesPartido } = require('../utils/cuotasApuestas');
 
 function crearError(mensaje, status) {
@@ -456,6 +457,9 @@ async function resolverPartido(partidoId, grupoId) {
     db.prepare('UPDATE CasaPuntos SET saldo = saldo + ?, actualizadoEn = ? WHERE id = 1')
       .run(excedenteCasa, new Date().toISOString());
   }
+
+  // Procesar puntos de rendimiento después de resolver apuestas
+  await rewardPointsService.procesarRendimientoPartido(partidoId, grupoId);
 
   return {
     totalApostado,

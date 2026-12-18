@@ -79,10 +79,13 @@ async function sincronizarUsuario({ uid, email, nombre, emailVerificado }) {
        VALUES (@uid, @nombre, @email, @esSuperAdmin, @fechaCreacion)`
     ).run({ ...nuevoUsuario, esSuperAdmin: esSuperAdmin ? 1 : 0 });
 
-    // Grant initial 100 betting points
-    db.prepare(
-      'INSERT INTO UsuarioPuntos (usuarioId, saldo, actualizadoEn) VALUES (?, 100, ?)'
-    ).run(uid, new Date().toISOString());
+    // Grant initial 100 betting points (only if UsuarioPuntos doesn't exist)
+    const puntosExistente = db.prepare('SELECT 1 FROM UsuarioPuntos WHERE usuarioId = ?').get(uid);
+    if (!puntosExistente) {
+      db.prepare(
+        'INSERT INTO UsuarioPuntos (usuarioId, saldo, actualizadoEn) VALUES (?, 100, ?)'
+      ).run(uid, new Date().toISOString());
+    }
 
     return { ...nuevoUsuario };
   }
@@ -92,6 +95,15 @@ async function sincronizarUsuario({ uid, email, nombre, emailVerificado }) {
     db.prepare('UPDATE Usuarios SET esSuperAdmin = 1 WHERE uid = ?').run(uid);
     usuarioExistente.esSuperAdmin = true;
   }
+
+  // Ensure UsuarioPuntos record exists (for test isolation or edge cases)
+  const puntosExistente2 = db.prepare('SELECT 1 FROM UsuarioPuntos WHERE usuarioId = ?').get(uid);
+  if (!puntosExistente2) {
+    db.prepare(
+      'INSERT INTO UsuarioPuntos (usuarioId, saldo, actualizadoEn) VALUES (?, 100, ?)'
+    ).run(uid, new Date().toISOString());
+  }
+
   return usuarioExistente;
 }
 
