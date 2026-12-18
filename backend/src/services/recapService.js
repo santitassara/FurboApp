@@ -5,6 +5,8 @@ const ratingService = require('./ratingService');
 const apuestasService = require('./apuestasService');
 const partidosService = require('./partidosService');
 
+const DOS_SEMANAS_MS = 14 * 24 * 60 * 60 * 1000;
+
 async function obtenerRecapTemporada(grupoId, temporada, usuarioId) {
   const anio = temporada || new Date().getFullYear();
   const inicio = `${anio}-01-01`;
@@ -295,13 +297,25 @@ function obtenerPosicion(index) {
   return posiciones433[index] || 'SUP';
 }
 
-function detectarTriggerRecap(grupoId) {
+function detectarTriggerRecap(grupoId, usuarioId) {
   const hoy = new Date();
   const anioActual = hoy.getFullYear();
   const mesActual = hoy.getMonth();
 
   // Diciembre y enero: el recap está siempre disponible, haya o no partidos pendientes.
   if (mesActual === 11 || mesActual === 0) {
+    // Check 2-week window per user
+    if (usuarioId) {
+      const activado = db
+        .prepare(`SELECT recapActivadoEn FROM UsuariosGrupos WHERE grupoId = ? AND usuarioId = ?`)
+        .get(grupoId, usuarioId);
+      if (activado?.recapActivadoEn) {
+        const activadoEn = new Date(activado.recapActivadoEn);
+        if (hoy.getTime() - activadoEn.getTime() > DOS_SEMANAS_MS) {
+          return false; // 2 weeks passed, hide recap
+        }
+      }
+    }
     return true;
   }
 
@@ -314,14 +328,41 @@ function detectarTriggerRecap(grupoId) {
     )
     .get(grupoId);
 
-  return Boolean(proximoPartido) && new Date(proximoPartido.fecha).getFullYear() > anioActual;
+  const triggerAnioSiguiente = Boolean(proximoPartido) && new Date(proximoPartido.fecha).getFullYear() > anioActual;
+
+  // Also check 2-week window for year-change trigger
+  if (triggerAnioSiguiente && usuarioId) {
+    const activado = db
+      .prepare(`SELECT recapActivadoEn FROM UsuariosGrupos WHERE grupoId = ? AND usuarioId = ?`)
+      .get(grupoId, usuarioId);
+    if (activado?.recapActivadoEn) {
+      const activadoEn = new Date(activado.recapActivadoEn);
+      if (hoy.getTime() - activadoEn.getTime() > DOS_SEMANAS_MS) {
+        return false; // 2 weeks passed, hide recap
+      }
+    }
+  }
+
+  return triggerAnioSiguiente;
 }
 
 async function obtenerDatosBanner(grupoId, usuarioId) {
   try {
-    const trigger = detectarTriggerRecap(grupoId);
+    const trigger = detectarTriggerRecap(grupoId, usuarioId);
     if (!trigger) {
       return { mostrar: false };
+    }
+
+    // Check if user has already activated recap, if not set activation timestamp
+    const activado = db
+      .prepare(`SELECT recapActivadoEn FROM UsuariosGrupos WHERE grupoId = ? AND usuarioId = ?`)
+      .get(grupoId, usuarioId);
+
+    if (!activado?.recapActivadoEn) {
+      // First time seeing recap - set activation timestamp
+      db.prepare(
+        `UPDATE UsuariosGrupos SET recapActivadoEn = ? WHERE grupoId = ? AND usuarioId = ?`
+      ).run(new Date().toISOString(), grupoId, usuarioId);
     }
 
     const anioActual = new Date().getFullYear();

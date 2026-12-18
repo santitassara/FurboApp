@@ -19,8 +19,9 @@ async function obtenerBanner(req, res) {
 
 async function verificarTrigger(req, res) {
   const { grupoId } = req.params;
+  const usuarioId = req.usuario.uid;
 
-  const mostrar = recapService.detectarTriggerRecap(grupoId);
+  const mostrar = recapService.detectarTriggerRecap(grupoId, usuarioId);
   res.json({ mostrar });
 }
 
