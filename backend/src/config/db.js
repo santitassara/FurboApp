@@ -573,6 +573,25 @@ if (!tieneEfectosActivos) {
   `);
 }
 
+// Migración 008: Reward Points (ConfiguracionPuntos, MovimientosPuntos, UsuarioPuntos columnas extra)
+const tieneConfiguracionPuntos = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='ConfiguracionPuntos'").get();
+if (!tieneConfiguracionPuntos) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sql = fs.readFileSync(path.join(__dirname, '../db/migrations/008_reward_points.sql'), 'utf8');
+  db.exec(sql);
+}
+
+// Backfill: usuarios existentes sin columnas nuevas en UsuarioPuntos -> valores por defecto
+const colsUsuarioPuntos = db.prepare('PRAGMA table_info(UsuarioPuntos)').all();
+const tieneTotalGanadoRendimiento = colsUsuarioPuntos.some((c) => c.name === 'totalGanadoRendimiento');
+if (!tieneTotalGanadoRendimiento) {
+  db.exec('ALTER TABLE UsuarioPuntos ADD COLUMN totalGanadoRendimiento INTEGER DEFAULT 0');
+  db.exec('ALTER TABLE UsuarioPuntos ADD COLUMN totalGanadoApuestas INTEGER DEFAULT 0');
+  db.exec('ALTER TABLE UsuarioPuntos ADD COLUMN totalGastadoPremios INTEGER DEFAULT 0');
+  db.exec('ALTER TABLE UsuarioPuntos ADD COLUMN ultimaActualizacionRendimiento TEXT');
+}
+
 // Seed catálogo inicial de premios
 // Primero eliminamos partido_secreto si existe (ya no se usa)
 db.prepare("DELETE FROM PremiosCatalogo WHERE clave = 'partido_secreto'").run();
