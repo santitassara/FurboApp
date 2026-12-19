@@ -1,0 +1,49 @@
+@reference "../styles/globals.css";
+
+.contenedor {
+  @apply rounded-2xl border border-white/10 bg-cancha-800/30 p-5;
+}
+
+.titulo {
+  @apply text-title font-semibold text-white mb-4 text-center uppercase tracking-wide;
+}
+
+.tabla {
+  @apply w-full border-collapse;
+}
+
+.th {
+  @apply text-left py-2 px-3 text-caption text-white/50 font-medium;
+}
+
+.thPts {
+  @apply text-right py-2 px-3 text-caption text-white/50 font-medium;
+}
+
+.tr {
+  @apply border-t border-white/5;
+}
+
+.td {
+  @apply py-3 px-3 flex items-center gap-3 text-body text-white;
+}
+
+.tdPts {
+  @apply py-3 px-3 text-right text-body font-semibold text-pasto-500;
+}
+
+.icono {
+  @apply text-xl shrink-0;
+}
+
+.limites {
+  @apply mt-5 pt-4 border-t border-white/10 flex flex-col gap-2;
+}
+
+.limite {
+  @apply text-caption text-white/60 flex items-center gap-2;
+}
+
+.limiteIcono {
+  @apply text-white/40 shrink-0;
+}
