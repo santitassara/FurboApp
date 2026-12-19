@@ -509,16 +509,18 @@ async function obtenerApuestasPartido(partidoId, grupoId) {
   return apuestas;
 }
 
-async function obtenerResumenApuestasUsuario(grupoId, anio, usuarioId) {
+// Síncrona: la usa recapService para armar rankings de todo el grupo.
+function obtenerResumenApuestasUsuario(grupoId, anio, usuarioId) {
+  // Rango [inicio, fin): fechas ISO con hora, BETWEEN '...-12-31' dejaba afuera el 31/12.
   const inicio = `${anio}-01-01`;
-  const fin = `${anio}-12-31`;
+  const fin = `${anio + 1}-01-01`;
 
   const apuestas = db.prepare(`
     SELECT a.*, p.fecha as partidoFecha
     FROM Apuestas a
     JOIN Partidos p ON a.partidoId = p.id
     WHERE a.usuarioId = ? AND p.grupoId = ? AND a.estado != 'pendiente'
-      AND p.fecha BETWEEN ? AND ?
+      AND p.fecha >= ? AND p.fecha < ?
     ORDER BY p.fecha ASC
   `).all(usuarioId, grupoId, inicio, fin);
 

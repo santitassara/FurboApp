@@ -255,162 +255,212 @@ export default function Recap() {
   const premios = recapData.premios || {};
   const apuestas = recapData.apuestas || {};
   const equipoIdeal = recapData.equipoIdeal || {};
-  const partidosTemporada = recapData.partidos || [];
-  const totalPartidos = partidosTemporada.length;
+  const percentiles = miEstadistica.percentiles || {};
+  const totalPartidos = recapData.statsGenerales?.totalPartidos ?? (recapData.partidos || []).length;
   const anio = recapData.temporada;
-  const asistenciasPct = Math.round((miEstadistica.pj || 0) / Math.max(totalPartidos, 1) * 100);
-  const titularPct = Math.round((miEstadistica.pjTitular || 0) / Math.max(miEstadistica.pj || 1, 1) * 100);
+  const pj = miEstadistica.pj || 0;
+  const goles = miEstadistica.goles || 0;
+  const asistencias = miEstadistica.asistencias || 0;
+  const mvps = miEstadistica.mvps || 0;
+  const sanciones = miEstadistica.sanciones || 0;
+  const rachaMax = miEstadistica.rachaMax || 0;
+  const asistenciasPct = miEstadistica.asistenciaPct ?? Math.round(pj / Math.max(totalPartidos, 1) * 100);
+  const titularPct = pj > 0 ? Math.round((miEstadistica.pjTitular || 0) / pj * 100) : 0;
+  const apuestasGanadas = apuestas.apuestasGanadas || 0;
+  const apuestasResueltas = apuestas.apuestasResueltas || 0;
+  const winRate = Number(apuestas.winRate) || 0;
+  const plural = (n, singular, pluralTxt = `${singular}s`) => `${n} ${n === 1 ? singular : pluralTxt}`;
+  // Solo mostramos "Top X%" cuando realmente destaca (mitad superior del grupo).
+  const top = (pct, sufijo = 'del grupo') => (pct && pct <= 50 ? `Top ${pct}% ${sufijo}` : null);
 
   const storiesSlides = [
     {
       key: 'cover',
       title: `Tu Temporada <span class="${styles.gradientText}">${anio}</span>`,
-      subtitle: `${miEstadistica.pj || 0} partidos. ${asistenciasPct}% asistencia. ${miEstadistica.mvps || 0} MVPs. ${apuestas.apuestasGanadas || 0}/${totalPartidos} apuestas. Top 15%.`,
+      subtitle: `${plural(pj, 'partido')}. ${goles} goles. ${asistencias} asistencias. ${plural(mvps, 'MVP')}.`,
       icon: ICONS.pasto.cover,
-      stat: { value: miEstadistica.pj || 0, label: 'Partidos jugados' },
-      percentile: 'Top 15% del grupo',
+      stat: { value: pj, label: 'Partidos jugados' },
+      percentile: top(percentiles.pj),
       color: 'pasto',
     },
     {
       key: 'partidos',
       title: 'Partidos Jugados',
-      subtitle: `De ${totalPartidos} fechas programadas, no fallaste casi nunca.`,
+      subtitle: totalPartidos > 0
+        ? `Estuviste en ${pj} de las ${totalPartidos} fechas jugadas (${asistenciasPct}%).`
+        : 'Todavía no hubo partidos jugados esta temporada.',
       icon: ICONS.pasto.partidos,
-      stat: { value: miEstadistica.pj || 0, label: `de ${totalPartidos} posibles` },
-      percentile: 'Mejor que el 85% del grupo',
+      stat: { value: pj, label: `de ${totalPartidos} posibles` },
+      percentile: top(percentiles.pj),
       color: 'pasto',
+    },
+    {
+      key: 'goles',
+      title: 'Goles y Asistencias',
+      subtitle: goles + asistencias > 0
+        ? `${plural(goles, 'gol', 'goles')} y ${plural(asistencias, 'asistencia')} en ${plural(pj, 'partido')}.`
+        : 'Esta temporada no te tocó aparecer en el marcador.',
+      icon: ICONS.pasto.titular,
+      stat: { value: `${goles} + ${asistencias}`, label: 'Goles + asistencias' },
+      percentile: top(percentiles.goles, 'en goles') || top(percentiles.asistencias, 'en asistencias'),
+      color: 'albiceleste',
     },
     {
       key: 'racha',
       title: 'Racha Máxima',
-      subtitle: 'Partidos consecutivos sin faltar. Consistencia pura.',
+      subtitle: rachaMax > 1 ? 'Partidos consecutivos sin faltar.' : 'Partidos consecutivos sin faltar. El año que viene, más.',
       icon: ICONS.pasto.racha,
-      stat: { value: miEstadistica.rachaMax || 0, label: 'Partidos consecutivos' },
-      percentile: 'Top 10% en constancia',
+      stat: { value: rachaMax, label: 'Partidos consecutivos' },
+      percentile: top(percentiles.rachaMax, 'en constancia'),
       color: 'tarjeta',
-    },
-    {
-      key: 'titular',
-      title: 'Titular vs Suplente',
-      subtitle: 'El 11 inicial te espera casi siempre.',
-      icon: ICONS.pasto.titular,
-      stat: { value: `${titularPct}%`, label: 'como titular' },
-      percentile: 'Top 20% más alineados',
-      color: 'albiceleste',
     },
     {
       key: 'sanciones',
       title: 'Compromiso',
-      subtitle: 'Una baja tardía en la J12. Una sanción. Aprendiste.',
+      subtitle: sanciones === 0
+        ? 'Ninguna sanción en toda la temporada. Impecable.'
+        : `${plural(sanciones, 'sanción', 'sanciones')} en la temporada.`,
       icon: ICONS.pasto.sancion,
-      stat: { value: miEstadistica.sanciones || 0, label: 'Sanciones recibidas' },
-      percentile: '90% del grupo sin sanciones',
+      stat: { value: sanciones, label: 'Sanciones recibidas' },
+      percentile: miEstadistica.grupoSinSancionesPct != null
+        ? `${miEstadistica.grupoSinSancionesPct}% del grupo sin sanciones`
+        : null,
       color: 'sancion',
     },
     {
       key: 'mvp',
       title: 'MVPs del Año',
-      subtitle: 'Tus compañeros te votaron. El rating lo confirma.',
+      subtitle: mvps > 0 ? 'Partidos en los que fuiste la figura.' : 'Esta temporada el MVP se te escapó.',
       icon: ICONS.pasto.mvp,
-      stat: { value: miEstadistica.mvps || 0, label: 'Veces MVP' },
-      percentile: 'Top 10% mejor valorado',
+      stat: { value: mvps, label: 'Veces MVP' },
+      percentile: top(percentiles.mvps),
       color: 'tarjeta',
     },
     {
       key: 'apuestas',
       title: 'Apuestas',
-      subtitle: 'Acertaste quién la rompe. La intuición no falla.',
+      subtitle: apuestasResueltas > 0
+        ? `Acertaste ${apuestasGanadas} de ${apuestasResueltas} apuestas resueltas.`
+        : 'No tuviste apuestas resueltas esta temporada.',
       icon: ICONS.pasto.apuestas,
-      stat: { value: `${apuestas.apuestasGanadas || 0}/${totalPartidos}`, label: 'Acertadas' },
-      percentile: `${apuestas.winRate?.toFixed(0) || 0}% acierto · Top 25%`,
+      stat: { value: `${apuestasGanadas}/${apuestasResueltas}`, label: 'Acertadas' },
+      percentile: apuestasResueltas > 0
+        ? [`${winRate.toFixed(0)}% acierto`, top(apuestas.percentil)].filter(Boolean).join(' · ')
+        : null,
       color: 'albiceleste',
     },
     {
       key: 'veterano',
-      title: 'Veterano del Grupo',
-      subtitle: `${miEstadistica.temporadas || 0} temporadas. ${miEstadistica.totalPartidosHistoricos || 0} partidos. El que más sabe de esto.`,
+      title: 'Historia en el Grupo',
+      subtitle: `${plural(miEstadistica.temporadas || 0, 'temporada')}. ${plural(miEstadistica.totalPartidosHistoricos || 0, 'partido')} en total.`,
       icon: ICONS.pasto.veterano,
-      stat: { value: miEstadistica.temporadas || 0, label: 'Temporadas completas' },
-      percentile: 'Top 5% más antiguos',
+      stat: { value: miEstadistica.temporadas || 0, label: 'Temporadas jugadas' },
+      percentile: null,
       color: 'pasto',
     },
     {
       key: 'final',
       title: `Temporada <span class="${styles.gradientText}">Completa</span>`,
-      subtitle: `${miEstadistica.pj || 0} partidos. ${asistenciasPct}% asistencia. ${miEstadistica.mvps || 0} MVPs. ${apuestas.apuestasGanadas || 0} apuestas. Nos vemos la próxima.`,
+      subtitle: `${plural(pj, 'partido')}. ${asistenciasPct}% asistencia. ${plural(mvps, 'MVP')}. ${apuestasGanadas} apuestas acertadas. Nos vemos la próxima.`,
       icon: ICONS.pasto.final,
-      stat: { value: miEstadistica.pj || 0, label: 'Partidos totales' },
+      stat: { value: pj, label: 'Partidos totales' },
       percentile: null,
       color: 'pasto',
       isFinal: true,
     },
   ];
 
-  const timelineEvents = [
-    {
-      time: "1' — Jornada 1 (Marzo)",
-      title: 'El Debut de Temporada',
-      desc: 'Primer partido del año. Titular. 90 minutos. Victoria 3-1. Empezaste con el pie derecho.',
+  const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+  const aporte = (e) => [
+    e.goles ? plural(e.goles, 'gol', 'goles') : null,
+    e.asistencias ? plural(e.asistencias, 'asistencia') : null,
+    e.mvp ? 'MVP' : null,
+  ].filter(Boolean).join(', ');
+  const EVENTO = {
+    debut: (e) => ({
+      title: 'Debut de Temporada',
+      desc: `Tu primer partido del año${e.rival ? ` vs ${e.rival}` : ''}.${aporte(e) ? ` ${aporte(e)}.` : ''}`,
       icon: ICONS.timeline.debut,
-      stats: [{ value: 'Titular', label: 'Rol' }, { value: '90\'', label: 'Minutos' }],
+      stats: [{ value: e.titular ? 'Titular' : 'Suplente', label: 'Rol' }, { value: e.goles + e.asistencias, label: 'G + A' }],
       color: 'pasto',
-    },
-    {
-      time: "35' — Jornada 7 (Mayo)",
-      title: 'Racha Perfecta',
-      desc: `${miEstadistica.rachaMax || 7} partidos seguidos sin faltar. El grupo te nombró "El Motor". Consistencia pura.`,
-      icon: ICONS.timeline.racha,
-      stats: [{ value: miEstadistica.rachaMax || 7, label: 'Seguidos' }, { value: '100%', label: 'Asistencia' }],
-      color: 'pasto',
-    },
-    {
-      time: "67' — Jornada 12 (Julio)",
-      title: 'La Baja Tardía',
-      desc: 'Te bajaste a 2 horas del partido. Sanción automática. Jornada 13 te la perdiste.',
-      icon: ICONS.timeline.baja,
-      stats: [{ value: miEstadistica.sanciones || 1, label: 'Sanción' }, { value: '0', label: 'Reincidencias' }],
-      color: 'tarjeta',
-    },
-    {
-      time: "82' — Jornada 14 (Oct)",
-      title: 'Volviste Fuerte',
-      desc: 'Tras la sanción, 2 partidos seguidos de titular. El grupo te recibió con aplausos.',
+    }),
+    figura: (e) => ({
+      title: 'Tu Mejor Partido',
+      desc: `${aporte(e)}${e.rival ? ` vs ${e.rival}` : ''}.`,
       icon: ICONS.timeline.vuelta,
-      stats: [{ value: '2', label: 'Titulares seguidos' }, { value: '100%', label: 'Asistencia post-sanción' }],
+      stats: [{ value: e.goles, label: 'Goles' }, { value: e.asistencias, label: 'Asistencias' }],
       color: 'albiceleste',
-    },
-    {
-      time: "90' — Final (Nov)",
-      title: 'Pitido Final: Campeones',
-      desc: `Tu grupo levantó el trofeo. ${totalPartidos} partidos, ${asistenciasPct}% asistencia tuya. El motor del equipo.`,
-      icon: ICONS.timeline.final,
-      stats: [{ value: '🏆', label: 'Campeón' }, { value: miEstadistica.pj || 0, label: 'Partidos jugados' }],
+    }),
+    racha: (e) => ({
+      title: 'Racha Máxima',
+      desc: `${e.valor} partidos seguidos sin faltar (fechas ${e.desdeJornada} a ${e.jornada}).`,
+      icon: ICONS.timeline.racha,
+      stats: [{ value: e.valor, label: 'Seguidos' }],
+      color: 'pasto',
+    }),
+    sancion: (e) => ({
+      title: 'Sanción',
+      desc: e.motivo || 'Sanción registrada en el partido.',
+      icon: ICONS.timeline.baja,
+      stats: [{ value: sanciones, label: sanciones === 1 ? 'Sanción en el año' : 'Sanciones en el año' }],
       color: 'tarjeta',
-    },
-  ];
+    }),
+    final: (e) => ({
+      title: 'Pitido Final',
+      desc: e.jugo
+        ? `Cerraste la temporada en cancha.${aporte(e) ? ` ${aporte(e)}.` : ''}`
+        : 'Último partido de la temporada.',
+      icon: ICONS.timeline.final,
+      stats: [{ value: pj, label: 'Partidos jugados' }, { value: `${asistenciasPct}%`, label: 'Asistencia' }],
+      color: 'tarjeta',
+    }),
+  };
+  const timelineEvents = (recapData.timeline || [])
+    .filter((e) => EVENTO[e.tipo])
+    .map((e) => ({
+      key: `${e.tipo}-${e.jornada}`,
+      time: `${e.minuto}' — Fecha ${e.jornada} (${fechaCorta(e.fecha)})`,
+      ...EVENTO[e.tipo](e),
+    }));
+
+  const esMio = (premio) => Boolean(premio && perfil?.uid && premio.usuarioId === perfil.uid);
 
   const trophies = [
-    { id: 1, name: 'Campeón de Invierno', desc: `Tu grupo levantó el trofeo tras ${totalPartidos} jornadas`, icon: ICONS.trophy.campeon, unlocked: true, rank: 1 },
-    { id: 2, name: 'El Motor', desc: `${miEstadistica.rachaMax || 0} partidos consecutivos sin faltar. Top 10%`, icon: ICONS.trophy.motor, unlocked: true, rank: 2 },
-    { id: 3, name: 'Titular Indiscutible', desc: `${titularPct}% de partidos como titular. Top 20%`, icon: ICONS.trophy.titular, unlocked: true, rank: 3 },
-    { id: 4, name: 'Veterano', desc: `${miEstadistica.temporadas || 0} temporadas, ${miEstadistica.totalPartidosHistoricos || 0} partidos. Top 5% antigüedad`, icon: ICONS.trophy.veterano, unlocked: true, rank: null },
-    { id: 5, name: 'Asistencia Perfecta', desc: `${asistenciasPct}% asistencia global. Mejor que el 85%`, icon: ICONS.trophy.asistencia, unlocked: true, rank: null },
-    { id: 6, name: 'Lección Aprendida', desc: `${miEstadistica.sanciones || 0} sanción, 0 reincidencias. Volviste más fuerte`, icon: ICONS.trophy.leccion, unlocked: true, rank: null },
-    { id: 7, name: 'Campeón Invicto', desc: 'Ganar todos los partidos de la temporada', icon: ICONS.trophy.invicto, unlocked: false, lockedReason: 'Completa la próxima temporada sin derrotas para desbloquear', rank: null },
-    { id: 8, name: 'Racha Inmaculada', desc: '10+ partidos seguidos sin faltar', icon: ICONS.trophy.inmaculada, unlocked: false, lockedReason: `Tu máxima racha fue ${miEstadistica.rachaMax || 0}. ¡A por la siguiente!`, rank: null },
+    { id: 1, name: 'Pichichi', desc: premios.pichichi ? `Máximo goleador: ${premios.pichichi.nombre} (${premios.pichichi.goles})` : 'Máximo goleador de la temporada', icon: ICONS.trophy.campeon, unlocked: esMio(premios.pichichi), lockedReason: `Hiciste ${plural(goles, 'gol', 'goles')}.`, rank: esMio(premios.pichichi) ? 1 : null },
+    { id: 2, name: 'El Motor', desc: `${rachaMax} partidos consecutivos sin faltar`, icon: ICONS.trophy.motor, unlocked: rachaMax >= 5, lockedReason: `Racha de 5+ partidos. La tuya: ${rachaMax}.`, rank: null },
+    { id: 3, name: 'Titular Indiscutible', desc: `${titularPct}% de partidos como titular`, icon: ICONS.trophy.titular, unlocked: pj >= 3 && titularPct >= 80, lockedReason: 'Jugá 80%+ de tus partidos como titular (mín. 3).', rank: null },
+    { id: 4, name: 'Veterano', desc: `${plural(miEstadistica.temporadas || 0, 'temporada')}, ${plural(miEstadistica.totalPartidosHistoricos || 0, 'partido')}`, icon: ICONS.trophy.veterano, unlocked: (miEstadistica.temporadas || 0) >= 2, lockedReason: 'Jugá 2+ temporadas en el grupo.', rank: null },
+    { id: 5, name: 'Asistencia Perfecta', desc: `${asistenciasPct}% de asistencia`, icon: ICONS.trophy.asistencia, unlocked: totalPartidos > 0 && asistenciasPct >= 90, lockedReason: `Necesitás 90%+. Tenés ${asistenciasPct}%.`, rank: null },
+    { id: 6, name: 'Fair Play', desc: 'Temporada sin sanciones', icon: ICONS.trophy.leccion, unlocked: pj > 0 && sanciones === 0, lockedReason: `${plural(sanciones, 'sanción', 'sanciones')} esta temporada.`, rank: null },
+    { id: 7, name: 'MVP Hunter', desc: `${plural(mvps, 'vez', 'veces')} MVP`, icon: ICONS.trophy.invicto, unlocked: mvps >= 2, lockedReason: `Ganá 2+ MVPs. Tenés ${mvps}.`, rank: null },
+    { id: 8, name: 'Racha Inmaculada', desc: '10+ partidos seguidos sin faltar', icon: ICONS.trophy.inmaculada, unlocked: rachaMax >= 10, lockedReason: `Tu máxima racha fue ${rachaMax}. ¡A por la siguiente!`, rank: null },
   ];
 
-  const tipoFutbol = recapData.tipoFutbol || { futbol5: 3, futbol7: 10, futbol11: 1 };
-  const tipoPrincipal = Object.entries(tipoFutbol).reduce((a, b) => a[1] > b[1] ? a : b);
+  const tipoFutbol = recapData.tipoFutbol || { futbol5: 0, futbol7: 0, futbol11: 0 };
+  const tipoPrincipal = Object.entries(tipoFutbol).reduce((a, b) => (a[1] >= b[1] ? a : b));
   const tipoLabels = { futbol5: 'Fútbol 5', futbol7: 'Fútbol 7', futbol11: 'Fútbol 11' };
 
+  const titularesIdeal = equipoIdeal.titulares || [];
+  const porPosicion = (pos) => titularesIdeal.filter((t) => t.posicion === pos);
+  const filasEquipoIdeal = [
+    { pos: 'DEL', label: 'DC', jugadores: porPosicion('DEL') },
+    { pos: 'MED', label: 'MC', jugadores: porPosicion('MED') },
+    { pos: 'DEF', label: 'DEF', jugadores: porPosicion('DEF') },
+    { pos: 'POR', label: 'POR', jugadores: porPosicion('POR') },
+  ].filter((f) => f.jugadores.length > 0);
+
   const top5 = [
-    { rank: 1, category: 'Pichichi', desc: 'Máximo goleador', icon: ICONS.top5.pichichi, winner: premios.pichichi?.nombre || 'Tú', value: `${premios.pichichi?.goles || miEstadistica.goles || 0} goles`, isMe: premios.pichichi?.usuarioId === perfil?.uid, color: 'tarjeta' },
-    { rank: 2, category: 'Mejor Asistidor', desc: 'Más pases de gol', icon: ICONS.top5.asistidor, winner: premios.asistidor?.nombre || 'Nico G.', value: `${premios.asistidor?.asistencias || 0} asistencias`, isMe: premios.asistidor?.usuarioId === perfil?.uid, color: 'albiceleste' },
-    { rank: 3, category: 'El Motor', desc: 'Mejor % asistencia', icon: ICONS.top5.motor, winner: 'Tú', value: `${asistenciasPct}%`, isMe: true, color: 'pasto' },
-    { rank: 4, category: 'Rey del MVP', desc: 'Más votos compañeros', icon: ICONS.top5.mvp, winner: premios.mvp?.nombre || 'Lucas M.', value: `${premios.mvp?.mvps || 0} MVPs`, isMe: premios.mvp?.usuarioId === perfil?.uid, color: 'tarjeta' },
-    { rank: 5, category: 'Apuestas King', desc: 'Mejor % acierto', icon: ICONS.top5.apuestas, winner: 'Fede L.', value: `${apuestas.winRate?.toFixed(0) || 0}%`, isMe: false, color: 'albiceleste' },
-  ];
+    { rank: 1, category: 'Pichichi', desc: 'Máximo goleador', icon: ICONS.top5.pichichi, premio: premios.pichichi, value: premios.pichichi && plural(premios.pichichi.goles, 'gol', 'goles'), color: 'tarjeta' },
+    { rank: 2, category: 'Mejor Asistidor', desc: 'Más pases de gol', icon: ICONS.top5.asistidor, premio: premios.asistidor, value: premios.asistidor && plural(premios.asistidor.asistencias, 'asistencia'), color: 'albiceleste' },
+    { rank: 3, category: 'El Motor', desc: 'Mejor % asistencia', icon: ICONS.top5.motor, premio: premios.motor, value: premios.motor && `${premios.motor.asistenciaPct}% (${premios.motor.pj} PJ)`, color: 'pasto' },
+    { rank: 4, category: 'Rey del MVP', desc: 'Más veces MVP', icon: ICONS.top5.mvp, premio: premios.mvp, value: premios.mvp && plural(premios.mvp.mvps, 'MVP'), color: 'tarjeta' },
+    { rank: 5, category: 'Apuestas King', desc: 'Mejor % acierto (mín. 3)', icon: ICONS.top5.apuestas, premio: premios.apostador, value: premios.apostador && `${Number(premios.apostador.porcentajeAcierto).toFixed(0)}%`, color: 'albiceleste' },
+  ].map((item) => ({
+    ...item,
+    winner: item.premio?.nombre || 'Sin ganador',
+    value: item.value || '—',
+    isMe: esMio(item.premio),
+  }));
 
   const openShareModal = (type) => {
     let text = '';
@@ -425,10 +475,10 @@ export default function Recap() {
         text = `Mi partido del año en ${grupoActivo.nombre}: ${miEstadistica.pj || 0} jugados, ${miEstadistica.sanciones || 0} sanciones, racha de ${miEstadistica.rachaMax || 0} 🏆`;
         break;
       case 'trophy-room':
-        text = `Mi sala de trofeos en ${grupoActivo.nombre}: ${trophies.filter(t => t.unlocked).length} trofeos desbloqueados de 8 🏆`;
+        text = `Mi sala de trofeos en ${grupoActivo.nombre}: ${trophies.filter(t => t.unlocked).length} trofeos desbloqueados de ${trophies.length} 🏆`;
         break;
       case 'general':
-        text = `Mi general de temporada en ${grupoActivo.nombre}: Pichichi con ${miEstadistica.goles || 0} goles, ${titularPct}% titular, formación 2-3-1 ⚽`;
+        text = `Mi temporada ${anio} en ${grupoActivo.nombre}: ${goles} goles, ${asistencias} asistencias, ${titularPct}% titular ⚽`;
         break;
       case 'top5':
         text = `Top 5 del grupo en ${grupoActivo.nombre}: ${top5.filter(t => t.isMe).length} categorías ganadas 🥇`;
@@ -516,12 +566,15 @@ export default function Recap() {
         </Reveal>
 
         <div className={styles.timeline} id="timeline">
+          {timelineEvents.length === 0 && (
+            <p className={styles.matchSubtitle}>No jugaste partidos esta temporada.</p>
+          )}
           {timelineEvents.map((event, index) => (
             <Reveal as="article"
-              key={event.time}
+              key={event.key}
               className={clsx(
                 styles.timelineEvent,
-                styles[`stagger${index + 1}`]
+                styles[`stagger${(index % 5) + 1}`]
               )}
               visibleClassName={clsx(styles.revealVisible, styles.timelineEventVisible)}
             >
@@ -552,7 +605,7 @@ export default function Recap() {
 
         <Reveal as="div" className={clsx(styles.matchResult, styles.stagger5)}>
           <div className={styles.resultLabel}>Marcador Final</div>
-          <div className={styles.resultScore}>{miEstadistica.pj || 0} - {miEstadistica.sanciones || 1} - {miEstadistica.rachaMax || 7}</div>
+          <div className={styles.resultScore}>{pj} - {sanciones} - {rachaMax}</div>
           <p style={{ marginTop: '0.5rem', color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}>Jugados · Sanciones · Racha máx</p>
           <div className={styles.slideShare}>
             <button className={clsx(styles.btn, styles.btnTarjeta)} onClick={() => openShareModal('match-timeline')}>Compartir Partido</button>
@@ -652,41 +705,32 @@ export default function Recap() {
         </Reveal>
 
         <Reveal as="article" className={clsx(styles.equipoIdealCard, styles.stagger2)}>
-          <h3 className={styles.equipoIdealTitle}>Equipo Ideal — 2-3-1 ({tipoLabels[tipoPrincipal[0]]})</h3>
-          <div className={styles.equipoIdealFormation}>
-            <div className={styles.equipoIdealRow}>
-              <div className={clsx(styles.playerCard, equipoIdeal.titulares?.[8]?.uid === perfil?.uid && styles.generalPlayerMe)}>
-                <span className={clsx(styles.playerPos, styles[getPosClass('DC')])}>DC</span>
-                <div className={styles.playerName}>{equipoIdeal.titulares?.[8]?.nombre || 'Tú'}</div>
-                <div className={styles.playerStats}>{equipoIdeal.titulares?.[8]?.goles || miEstadistica.goles || 12} goles · {equipoIdeal.titulares?.[8]?.mvps || miEstadistica.mvps || 3} MVP</div>
-              </div>
-            </div>
-            <div className={styles.equipoIdealRow}>
-              {['MC', 'MI', 'MD'].map((pos, i) => (
-                <div key={pos} className={styles.playerCard}>
-                  <span className={clsx(styles.playerPos, styles[getPosClass(pos)])}>{pos}</span>
-                  <div className={styles.playerName}>{equipoIdeal.titulares?.[4 + i]?.nombre || `Jugador ${i + 1}`}</div>
-                  <div className={styles.playerStats}>{equipoIdeal.titulares?.[4 + i]?.asistencias || 5} asist · {equipoIdeal.titulares?.[4 + i]?.mvps || 2} MVP</div>
+          <h3 className={styles.equipoIdealTitle}>Equipo Ideal de la Temporada</h3>
+          {filasEquipoIdeal.length === 0 ? (
+            <p className={styles.tipoFutbolDesc}>Todavía no hay datos suficientes para armar el equipo ideal.</p>
+          ) : (
+            <div className={styles.equipoIdealFormation}>
+              {filasEquipoIdeal.map((fila) => (
+                <div key={fila.pos} className={styles.equipoIdealRow}>
+                  {fila.jugadores.map((j) => (
+                    <div key={j.usuarioId} className={clsx(styles.playerCard, j.usuarioId === perfil?.uid && styles.generalPlayerMe)}>
+                      <span className={clsx(styles.playerPos, styles[getPosClass(fila.label === 'DEF' ? 'MD' : fila.label)])}>{fila.label}</span>
+                      <div className={styles.playerName}>{j.nombre}</div>
+                      <div className={styles.playerStats}>
+                        {[
+                          j.rating != null ? `${j.rating} rating` : null,
+                          `${j.goles} G`,
+                          `${j.asistencias} A`,
+                          j.mvps ? `${j.mvps} MVP` : null,
+                          `${j.pj}/${totalPartidos} PJ`,
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
-            <div className={styles.equipoIdealRow}>
-              {['DC', 'DC'].map((pos, i) => (
-                <div key={pos + i} className={styles.playerCard}>
-                  <span className={clsx(styles.playerPos, styles[getPosClass(pos)])}>{pos}</span>
-                  <div className={styles.playerName}>{equipoIdeal.titulares?.[1 + i]?.nombre || `Defensa ${i + 1}`}</div>
-                  <div className={styles.playerStats}>{equipoIdeal.titulares?.[1 + i]?.rating || 8.5} rating · {equipoIdeal.titulares?.[1 + i]?.pj || 14}/{totalPartidos} PJ</div>
-                </div>
-              ))}
-            </div>
-            <div className={styles.equipoIdealRow}>
-              <div className={styles.playerCard}>
-                <span className={clsx(styles.playerPos, styles[getPosClass('POR')])}>POR</span>
-                <div className={styles.playerName}>{equipoIdeal.titulares?.[0]?.nombre || 'Portero'}</div>
-                <div className={styles.playerStats}>{equipoIdeal.titulares?.[0]?.rating || 8.0} rating · {equipoIdeal.titulares?.[0]?.pj || 12} vallas</div>
-              </div>
-            </div>
-          </div>
+          )}
         </Reveal>
 
         <Reveal as="article" className={clsx(styles.pichichiCard, styles.stagger3)}>
@@ -696,14 +740,26 @@ export default function Recap() {
             </div>
             <div>
               <h3 className={styles.pichichiTitle}>PICHICHI DE TEMPORADA</h3>
-              <div className={styles.pichichiName}>Tú — {miEstadistica.goles || 12} goles</div>
-              <p className={styles.pichichiDesc}>+{Math.max(0, (miEstadistica.goles || 12) - 9)} sobre el 2º · {((miEstadistica.goles || 12) / Math.max(miEstadistica.pj || 1, 1)).toFixed(2)} gol/partido</p>
-              <div className={styles.pichichiBreakdown}>
-                <span><strong>Penaltis:</strong> 2/2</span>
-                <span><strong>Pie derecho:</strong> 7</span>
-                <span><strong>Pie izquierdo:</strong> 3</span>
-                <span><strong>Cabeza:</strong> 2</span>
-              </div>
+              {premios.pichichi ? (
+                <>
+                  <div className={styles.pichichiName}>
+                    {esMio(premios.pichichi) ? 'Vos' : premios.pichichi.nombre} — {plural(premios.pichichi.goles, 'gol', 'goles')}
+                  </div>
+                  <p className={styles.pichichiDesc}>
+                    {(premios.pichichi.goles / Math.max(premios.pichichi.pj || 1, 1)).toFixed(2)} gol/partido
+                  </p>
+                  <div className={styles.pichichiBreakdown}>
+                    <span><strong>PJ:</strong> {premios.pichichi.pj}</span>
+                    <span><strong>Asistencias:</strong> {premios.pichichi.asistencias}</span>
+                    <span><strong>MVPs:</strong> {premios.pichichi.mvps}</span>
+                  </div>
+                </>
+              ) : (
+                <div className={styles.pichichiName}>Sin goles registrados</div>
+              )}
+              {!esMio(premios.pichichi) && (
+                <p className={styles.pichichiDesc}>Tus números: {plural(goles, 'gol', 'goles')} en {plural(pj, 'partido')}.</p>
+              )}
             </div>
           </div>
         </Reveal>
@@ -757,8 +813,8 @@ export default function Recap() {
             <p className={styles.top5ShareSubtitle}>5 categorías. {top5.filter(t => t.isMe).length} tuyas.</p>
             <div className={styles.shareStats}>
               <div className={styles.shareStat}><span className={clsx(styles.shareStatValue, styles.gradientTarjeta)}>{top5.filter(t => t.isMe).length}</span><span className={styles.shareStatLabel}>Tus tops</span></div>
-              <div className={styles.shareStat}><span className={clsx(styles.shareStatValue, styles.gradientPasto)}>1</span><span className={styles.shareStatLabel}>Pichichi</span></div>
-              <div className={styles.shareStat}><span className={clsx(styles.shareStatValue, styles.gradientPasto)}>1</span><span className={styles.shareStatLabel}>Motor</span></div>
+              <div className={styles.shareStat}><span className={clsx(styles.shareStatValue, styles.gradientPasto)}>{goles}</span><span className={styles.shareStatLabel}>Goles</span></div>
+              <div className={styles.shareStat}><span className={clsx(styles.shareStatValue, styles.gradientPasto)}>{asistencias}</span><span className={styles.shareStatLabel}>Asistencias</span></div>
             </div>
           </div>
           <div className={styles.slideShare}>
