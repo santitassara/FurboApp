@@ -22,6 +22,7 @@ import InfoGeneralGrupo from '../components/InfoGeneralGrupo';
 import ListaInvitadosGrupo from '../components/ListaInvitadosGrupo';
 import NombreConEfectos from '../components/NombreConEfectos';
 import EfectosFormacionActivos from '../components/EfectosFormacionActivos';
+import RecapBanner from '../components/RecapBanner';
 
 export default function Home() {
   const { perfil, actualizarPosicionesPerfil } = useAuth();
@@ -345,6 +346,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <RecapBanner />
 
       {error && <p className={styles.error}>{error}</p>}
 
