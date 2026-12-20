@@ -23,7 +23,7 @@ CREATE TABLE MovimientosPuntos (
   origen TEXT NOT NULL CHECK (origen IN (
     'inicial', 'apuesta_ganada', 'apuesta_perdida', 'apuesta_reembolso',
     'rendimiento_gol', 'rendimiento_asistencia', 'rendimiento_mvp',
-    'rendimiento_valoracion', 'rendimiento_victoria',
+    'rendimiento_valoracion', 'rendimiento_victoria', 'rendimiento_pozo_casa',
     'premio_compra', 'premio_reembolso', 'admin_ajuste'
   )),
   monto INTEGER NOT NULL,

@@ -1,5 +1,7 @@
 const crypto = require('node:crypto');
 const { db } = require('../config/db');
+const { calcularPromedioOlimpico } = require('../utils/promedioOlimpico');
+const { enviarNotificacionPuntosGanados } = require('../services/notificacionesService');
 
 /**
  * Obtiene la configuración de puntos (singleton)
@@ -53,25 +55,6 @@ async function verificarLimiteSemanal(usuarioId) {
       AND monto > 0
       AND fecha >= ?
   `).get(usuarioId, fechaLimiteISO);
-
-  return result.total;
-}
-
-/**
- * Verifica el límite de puntos por partido
- * @param {string} usuarioId - ID del usuario
- * @param {string} partidoId - ID del partido
- * @returns {number} Total de puntos ganados por rendimiento en el partido
- */
-async function verificarLimitePartido(usuarioId, partidoId) {
-  const result = db.prepare(`
-    SELECT COALESCE(SUM(monto), 0) as total
-    FROM MovimientosPuntos
-    WHERE usuarioId = ?
-      AND partidoId = ?
-      AND origen LIKE 'rendimiento_%'
-      AND monto > 0
-  `).get(usuarioId, partidoId);
 
   return result.total;
 }
@@ -147,22 +130,6 @@ async function registrarMovimiento({ usuarioId, grupoId, partidoId, origen, mont
     monto,
     origen,
   };
-}
-
-/**
- * Calcula el promedio olímpico (elimina el máximo y mínimo, promedia el resto)
- * @param {number[]} puntajes - Array de puntajes
- * @returns {number} Promedio olímpico
- */
-function calcularPromedioOlimpico(puntajes) {
-  if (!puntajes || puntajes.length === 0) return 0;
-  if (puntajes.length <= 2) {
-    return puntajes.reduce((a, b) => a + b, 0) / puntajes.length;
-  }
-  const ordenados = [...puntajes].sort((a, b) => a - b);
-  // Eliminar el más alto y el más bajo
-  const recortados = ordenados.slice(1, -1);
-  return recortados.reduce((a, b) => a + b, 0) / recortados.length;
 }
 
 /**
@@ -286,8 +253,11 @@ async function procesarRendimientoPartido(partidoId, grupoId) {
   }
 
   // 12. Procesar cada jugador inscrito
+  // KPI: % usuarios con >0 pts rendimiento/mes — tracked via totalProcesados / usuarios en grupo
+  // KPI: Promedio pts rendimiento/usuario/semana — tracked via totalPuntosOtorgados / totalProcesados
   let totalProcesados = 0;
   let totalPuntosOtorgados = 0;
+  const puntosPorUsuario = new Map();
 
   for (const inscripcion of inscripciones) {
     const usuarioId = inscripcion.usuarioId;
@@ -411,6 +381,9 @@ async function procesarRendimientoPartido(partidoId, grupoId) {
       }
       totalProcesados++;
       totalPuntosOtorgados += puntosPartido;
+      // KPI: puntos por usuario para ratio pts rendimiento / pts apuestas (per usuarioId)
+      const puntosPrevios = puntosPorUsuario.get(usuarioId) || 0;
+      puntosPorUsuario.set(usuarioId, puntosPrevios + puntosPartido);
     }
   }
 
@@ -438,7 +411,7 @@ async function procesarRendimientoPartido(partidoId, grupoId) {
               usuarioId,
               grupoId,
               partidoId,
-              origen: 'rendimiento_valoracion', // Usamos este origen para la redistribución
+              origen: 'rendimiento_pozo_casa', // Redistribución del pozo casa
               monto: porJugador,
               metadata: { redistribucionCasa: true, excedenteTotal: excedente, porcentaje: config.porcentajeCasaRendimiento },
               descripcion: 'Redistribución 30% pozo casa',
@@ -452,13 +425,22 @@ async function procesarRendimientoPartido(partidoId, grupoId) {
     }
   }
 
+  // Enviar notificaciones de puntos ganados
+  // KPI: usuarios notificados con puntos ganados (puntosPorUsuario.size con puntos > 0)
+  for (const [usuarioId, puntos] of puntosPorUsuario) {
+    if (puntos > 0) {
+      await enviarNotificacionPuntosGanados(usuarioId, puntos, partidoId, grupoId).catch((err) => {
+        console.error(`Error notificando puntos a ${usuarioId}:`, err.message);
+      });
+    }
+  }
+
   return { procesados: totalProcesados, totalPuntos: totalPuntosOtorgados };
 }
 
 module.exports = {
   obtenerConfig,
   verificarLimiteSemanal,
-  verificarLimitePartido,
   registrarMovimiento,
   procesarRendimientoPartido,
 };

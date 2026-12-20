@@ -117,7 +117,7 @@ export default function MovimientosPuntosList() {
   }
 
   return (
-    <div className={styles.contenedor}>
+    <div className={styles.contenedor} data-testid="movimientos-list">
       {/* Filtros */}
       <div className={styles.filtros} role="tablist" aria-label="Filtrar movimientos">
         {FILTROS.map((filtro) => (

@@ -389,6 +389,29 @@ async function enviarNotificacionResolucionInvitado(usuarioId, nombreInvitado, a
   await notificarUsuario(usuario, titulo, opciones);
 }
 
+async function enviarNotificacionPuntosGanados(usuarioId, puntosGanados, partidoId, grupoId) {
+  const usuario = db
+    .prepare('SELECT uid, nombre, suscripcionPush, fcmToken FROM Usuarios WHERE uid = ?')
+    .get(usuarioId);
+  if (!usuario || (!usuario.suscripcionPush && !usuario.fcmToken)) return;
+
+  const partido = db.prepare('SELECT fecha FROM Partidos WHERE id = ?').get(partidoId);
+  const fechaPartido = partido ? new Date(partido.fecha).toLocaleDateString('es-AR') : '';
+
+  const titulo = '¡Ganaste puntos!';
+  const opciones = {
+    body: `Obtuviste ${puntosGanados} puntos por tu rendimiento en el partido del ${fechaPartido}`,
+    icon: '/favicon.svg',
+    badge: '/favicon.svg',
+    tag: `puntos-ganados-${partidoId}-${usuarioId}`,
+    data: {
+      url: '/puntos',
+    },
+  };
+
+  await notificarUsuario(usuario, titulo, opciones);
+}
+
 module.exports = {
   enviarNotificacionesPrePartido,
   enviarNotificacionesPostPartido,
@@ -398,4 +421,5 @@ module.exports = {
   enviarRecordatoriosVotacion,
   enviarNotificacionPerdonSancion,
   enviarNotificacionResolucionInvitado,
+  enviarNotificacionPuntosGanados,
 };

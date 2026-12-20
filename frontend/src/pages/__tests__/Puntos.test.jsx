@@ -74,8 +74,8 @@ describe('Puntos page', () => {
     await waitFor(() => expect(screen.getByText('Total')).toBeInTheDocument());
 
     // Check stats values (from the mock)
-    await waitFor(() => expect(screen.getByText('340')).toBeInTheDocument()); // Total rendimiento
-    await waitFor(() => expect(screen.getByText('120')).toBeInTheDocument()); // Total apuestas
+    await waitFor(() => expect(screen.getAllByText('340').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('120').length).toBeGreaterThan(0));
 
     // Check tabs
     await waitFor(() => expect(screen.getByRole('tab', { name: /Movimientos/i })).toBeInTheDocument());

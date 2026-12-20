@@ -2,6 +2,70 @@ const rewardPointsService = require('../services/rewardPointsService');
 const { db } = require('../config/db');
 
 /**
+ * Obtiene movimientos paginados y con filtros para un usuario en un grupo.
+ * Lógica compartida entre obtenerMovimientos (propio) y obtenerMovimientosUsuario (admin).
+ */
+function obtenerMovimientosPaginados({ usuarioId, grupoId, query }) {
+  // Parámetros de paginación
+  const page = Math.max(1, parseInt(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 20));
+  const offset = (page - 1) * limit;
+
+  // Filtros
+  const origen = query.origen;
+  const fechaDesde = query.fechaDesde;
+  const fechaHasta = query.fechaHasta;
+
+  let whereClause = 'WHERE usuarioId = ? AND grupoId = ?';
+  const params = [usuarioId, grupoId];
+
+  if (origen) {
+    whereClause += ' AND origen = ?';
+    params.push(origen);
+  }
+  if (fechaDesde) {
+    whereClause += ' AND fecha >= ?';
+    params.push(fechaDesde);
+  }
+  if (fechaHasta) {
+    whereClause += ' AND fecha <= ?';
+    params.push(fechaHasta);
+  }
+
+  // Obtener total
+  const totalResult = db.prepare(`
+    SELECT COUNT(*) as total FROM MovimientosPuntos ${whereClause}
+  `).get(...params);
+
+  const total = totalResult.total;
+
+  // Obtener movimientos
+  const movimientos = db.prepare(`
+    SELECT id, usuarioId, grupoId, partidoId, origen, monto, saldoAnterior, saldoNuevo, metadata, descripcion, fecha
+    FROM MovimientosPuntos
+    ${whereClause}
+    ORDER BY fecha DESC
+    LIMIT ? OFFSET ?
+  `).all(...params, limit, offset);
+
+  // Parsear metadata JSON
+  const movimientosConMetadata = movimientos.map(m => ({
+    ...m,
+    metadata: m.metadata ? JSON.parse(m.metadata) : null
+  }));
+
+  return {
+    movimientos: movimientosConMetadata,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit)
+    }
+  };
+}
+
+/**
  * GET /api/grupos/:grupoId/puntos/config
  * Obtiene la configuración de puntos del grupo
  */
@@ -108,63 +172,8 @@ async function obtenerMovimientos(req, res) {
   const { grupoId } = req.params;
   const usuarioId = req.usuario.uid;
 
-  // Parámetros de paginación
-  const page = Math.max(1, parseInt(req.query.page) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-  const offset = (page - 1) * limit;
-
-  // Filtros
-  const origen = req.query.origen;
-  const fechaDesde = req.query.fechaDesde;
-  const fechaHasta = req.query.fechaHasta;
-
-  let whereClause = 'WHERE usuarioId = ? AND grupoId = ?';
-  const params = [usuarioId, grupoId];
-
-  if (origen) {
-    whereClause += ' AND origen = ?';
-    params.push(origen);
-  }
-  if (fechaDesde) {
-    whereClause += ' AND fecha >= ?';
-    params.push(fechaDesde);
-  }
-  if (fechaHasta) {
-    whereClause += ' AND fecha <= ?';
-    params.push(fechaHasta);
-  }
-
-  // Obtener total
-  const totalResult = db.prepare(`
-    SELECT COUNT(*) as total FROM MovimientosPuntos ${whereClause}
-  `).get(...params);
-
-  const total = totalResult.total;
-
-  // Obtener movimientos
-  const movimientos = db.prepare(`
-    SELECT id, usuarioId, grupoId, partidoId, origen, monto, saldoAnterior, saldoNuevo, metadata, descripcion, fecha
-    FROM MovimientosPuntos
-    ${whereClause}
-    ORDER BY fecha DESC
-    LIMIT ? OFFSET ?
-  `).all(...params, limit, offset);
-
-  // Parsear metadata JSON
-  const movimientosConMetadata = movimientos.map(m => ({
-    ...m,
-    metadata: m.metadata ? JSON.parse(m.metadata) : null
-  }));
-
-  res.json({
-    movimientos: movimientosConMetadata,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit)
-    }
-  });
+  const resultado = obtenerMovimientosPaginados({ usuarioId, grupoId, query: req.query });
+  res.json(resultado);
 }
 
 /**
@@ -184,63 +193,8 @@ async function obtenerMovimientosUsuario(req, res) {
     return res.status(404).json({ error: 'Usuario no encontrado en este grupo' });
   }
 
-  // Parámetros de paginación
-  const page = Math.max(1, parseInt(req.query.page) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-  const offset = (page - 1) * limit;
-
-  // Filtros
-  const origen = req.query.origen;
-  const fechaDesde = req.query.fechaDesde;
-  const fechaHasta = req.query.fechaHasta;
-
-  let whereClause = 'WHERE usuarioId = ? AND grupoId = ?';
-  const params = [targetUsuarioId, grupoId];
-
-  if (origen) {
-    whereClause += ' AND origen = ?';
-    params.push(origen);
-  }
-  if (fechaDesde) {
-    whereClause += ' AND fecha >= ?';
-    params.push(fechaDesde);
-  }
-  if (fechaHasta) {
-    whereClause += ' AND fecha <= ?';
-    params.push(fechaHasta);
-  }
-
-  // Obtener total
-  const totalResult = db.prepare(`
-    SELECT COUNT(*) as total FROM MovimientosPuntos ${whereClause}
-  `).get(...params);
-
-  const total = totalResult.total;
-
-  // Obtener movimientos
-  const movimientos = db.prepare(`
-    SELECT id, usuarioId, grupoId, partidoId, origen, monto, saldoAnterior, saldoNuevo, metadata, descripcion, fecha
-    FROM MovimientosPuntos
-    ${whereClause}
-    ORDER BY fecha DESC
-    LIMIT ? OFFSET ?
-  `).all(...params, limit, offset);
-
-  // Parsear metadata JSON
-  const movimientosConMetadata = movimientos.map(m => ({
-    ...m,
-    metadata: m.metadata ? JSON.parse(m.metadata) : null
-  }));
-
-  res.json({
-    movimientos: movimientosConMetadata,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit)
-    }
-  });
+  const resultado = obtenerMovimientosPaginados({ usuarioId: targetUsuarioId, grupoId, query: req.query });
+  res.json(resultado);
 }
 
 /**

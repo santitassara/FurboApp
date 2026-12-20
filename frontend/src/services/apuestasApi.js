@@ -113,7 +113,7 @@ export async function obtenerRankingPuntos(grupoId, periodo = 'mes') {
   return data;
 }
 
-export async function obtenerEstadisticasPuntos(grupoId) {
-  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/estadisticas'));
+export async function obtenerEstadisticasPuntos(grupoId, periodo = 'total') {
+  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/estadisticas'), { params: { periodo } });
   return data;
 }

@@ -308,6 +308,33 @@ describe('rewardPointsService', () => {
     expect(result.mensaje).toBe('Sistema desactivado');
   });
 
+  test('procesarRendimientoPartido: warn cuando excede límite semanal', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const grupoId = 'grupo-1';
+    const partidoId = await crearPartidoTest(grupoId);
+
+    // Ya hay 140 pts de rendimiento esta semana para user-1
+    const ahora = new Date().toISOString();
+    mockDb.prepare(`
+      INSERT INTO MovimientosPuntos (id, usuarioId, grupoId, partidoId, origen, monto, saldoAnterior, saldoNuevo, descripcion, fecha)
+      VALUES (?, ?, ?, ?, 'rendimiento_gol', 140, 100, 240, 'Puntos previos semana', ?)
+    `).run(crypto.randomUUID(), 'user-1', grupoId, partidoId, ahora);
+
+    mockDb.prepare('INSERT INTO Goles (id, partidoId, usuarioId, equipo, minuto, enContra) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(crypto.randomUUID(), partidoId, 'user-1', 'A', 10, 0);
+    mockDb.prepare('INSERT INTO Inscripciones (id, partidoId, usuarioId, estado, equipo, tipo, orden, fechaInscripcion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(crypto.randomUUID(), partidoId, 'user-1', 'anotado', 'A', 'titular', 1, new Date().toISOString());
+
+    await rewardPointsService.procesarRendimientoPartido(partidoId, grupoId);
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('excede límite semanal')
+    );
+
+    warnSpy.mockRestore();
+  });
+
   test('procesarRendimientoPartido: invitado (sin usuarioId) no recibe puntos', async () => {
     const grupoId = 'grupo-1';
     const invitadoId = await crearInvitadoTest(grupoId);

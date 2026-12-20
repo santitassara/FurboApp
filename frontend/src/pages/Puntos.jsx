@@ -10,6 +10,7 @@ import {
 } from '../services/apuestasApi';
 import MovimientosPuntosList from '../components/MovimientosPuntosList';
 import ReglasPuntos from '../components/ReglasPuntos';
+import PuntosConfig from '../components/PuntosConfig';
 import styles from './Puntos.module.css';
 
 const TABS = [
@@ -17,6 +18,9 @@ const TABS = [
   { id: 'ranking', label: 'Ranking', icono: '🏆' },
   { id: 'stats', label: 'Estadísticas', icono: '📊' },
   { id: 'reglas', label: 'Reglas', icono: '📖' },
+  ...(grupoActivo?.rol === 'admin'
+    ? [{ id: 'configuracion', label: 'Configuración', icono: '⚙️' }]
+    : []),
 ];
 
 const PERIODOS = [
@@ -78,29 +82,31 @@ export default function Puntos() {
     if (!grupoActivo) return;
     setCargandoStats(true);
     try {
-      const data = await obtenerEstadisticasPuntos(grupoActivo.id);
-      setEstadisticas(data);
-      // Calcular stats por período (usando los totales como aproximación)
-      // El backend debería devolver desglosado por período, pero usamos lo que tenemos
+      const [semana, mes, total] = await Promise.all([
+        obtenerEstadisticasPuntos(grupoActivo.id, 'semana'),
+        obtenerEstadisticasPuntos(grupoActivo.id, 'mes'),
+        obtenerEstadisticasPuntos(grupoActivo.id, 'total'),
+      ]);
       setStats({
         semana: {
-          rendimiento: Math.round(data.totalRendimiento * 0.3),
-          apuestas: Math.round(data.totalApuestas * 0.3),
-          neto: Math.round((data.totalRendimiento + data.totalApuestas) * 0.3),
+          rendimiento: semana.totalRendimiento || 0,
+          apuestas: semana.totalApuestas || 0,
+          neto: (semana.totalRendimiento || 0) + (semana.totalApuestas || 0),
         },
         mes: {
-          rendimiento: Math.round(data.totalRendimiento * 0.7),
-          apuestas: Math.round(data.totalApuestas * 0.7),
-          neto: Math.round((data.totalRendimiento + data.totalApuestas) * 0.7),
+          rendimiento: mes.totalRendimiento || 0,
+          apuestas: mes.totalApuestas || 0,
+          neto: (mes.totalRendimiento || 0) + (mes.totalApuestas || 0),
         },
         total: {
-          rendimiento: data.totalRendimiento,
-          apuestas: data.totalApuestas,
-          neto: data.totalRendimiento + data.totalApuestas,
+          rendimiento: total.totalRendimiento || 0,
+          apuestas: total.totalApuestas || 0,
+          neto: (total.totalRendimiento || 0) + (total.totalApuestas || 0),
         },
       });
+      setEstadisticas(total);
     } catch (err) {
-      console.error('Error cargando estadísticas:', err);
+      setError(err.message || 'Error al cargar estadísticas');
     } finally {
       setCargandoStats(false);
     }
@@ -113,7 +119,7 @@ export default function Puntos() {
       const data = await obtenerRankingPuntos(grupoActivo.id, periodo);
       setRanking(data);
     } catch (err) {
-      console.error('Error cargando ranking:', err);
+      setError(err.message || 'Error al cargar ranking');
     } finally {
       setCargandoRanking(false);
     }
@@ -363,6 +369,12 @@ export default function Puntos() {
         {tabActivo === 'reglas' && (
           <div className={styles.tabPanel} role="tabpanel" id="reglas-panel">
             <ReglasPuntos />
+          </div>
+        )}
+
+        {tabActivo === 'configuracion' && (
+          <div className={styles.tabPanel} role="tabpanel" id="configuracion-panel">
+            <PuntosConfig grupoId={grupoActivo.id} />
           </div>
         )}
       </div>

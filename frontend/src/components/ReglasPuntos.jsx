@@ -16,7 +16,7 @@ const LIMITES = [
 
 export default function ReglasPuntos() {
   return (
-    <div className={styles.contenedor}>
+    <div className={styles.contenedor} data-testid="reglas-puntos">
       <h3 className={styles.titulo}>REGLAS DE PUNTOS POR RENDIMIENTO</h3>
       <table className={styles.tabla} role="table">
         <thead>
