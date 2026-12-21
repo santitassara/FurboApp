@@ -1,0 +1,319 @@
+@reference "../styles/globals.css";
+
+.puntos {
+  @apply mx-auto px-4 py-6 max-w-5xl;
+}
+
+.header {
+  @apply mb-6 flex items-center justify-between gap-4;
+}
+
+.headerIzquierda {
+  @apply flex flex-col gap-1;
+}
+
+.titulo {
+  @apply text-display-md text-white;
+}
+
+.subtitulo {
+  @apply text-body-sm text-white/50;
+}
+
+.saldosContenedor {
+  @apply flex items-center gap-4;
+}
+
+.saldoContenedor {
+  @apply flex flex-col items-end gap-1 rounded-xl border border-white/10 bg-cancha-800/50 px-5 py-3 elev-1 motion-base;
+}
+
+.saldoEtiqueta {
+  @apply text-caption text-white/50;
+}
+
+.saldoValor {
+  @apply text-display-sm font-semibold text-pasto-500;
+}
+
+.saldoUnidad {
+  @apply text-body text-white/40;
+}
+
+.casaContenedor {
+  @apply flex flex-col items-end gap-1 rounded-xl border border-white/10 bg-amber-900/30 px-5 py-3 elev-1 motion-base;
+}
+
+.casaEtiqueta {
+  @apply text-caption text-amber-300;
+}
+
+.casaValor {
+  @apply text-display-sm font-semibold text-amber-400;
+}
+
+.casaUnidad {
+  @apply text-body text-amber-300/70;
+}
+
+/* Stats Row */
+.statsRow {
+  @apply grid gap-4 mb-6 sm:grid-cols-3;
+}
+
+.statCard {
+  @apply rounded-2xl border border-white/10 bg-cancha-800/30 p-4 elev-1 motion-base;
+}
+
+.statCardHeader {
+  @apply mb-3;
+}
+
+.statCardTitulo {
+  @apply text-caption text-white/50 uppercase tracking-wide;
+}
+
+.statCardValores {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+
+.statItem {
+  @apply flex flex-col items-center gap-1 text-center rounded-xl p-3 bg-white/5;
+}
+
+.statLabel {
+  @apply text-caption text-white/60;
+}
+
+.statValor {
+  @apply text-title font-semibold tabular-nums;
+}
+
+.rendimiento .statValor {
+  @apply text-pasto-500;
+}
+
+.apuestas .statValor {
+  @apply text-blue-400;
+}
+
+.neto .statValor {
+  @apply text-tarjeta;
+}
+
+/* Tabs */
+.tabs {
+  @apply flex flex-wrap gap-2 mb-4 border-b border-white/10 pb-2;
+}
+
+.tab {
+  @apply flex items-center gap-2 px-3 py-2 rounded-xl text-body font-medium text-white/70 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all motion-base;
+}
+
+.tabActivo {
+  @apply bg-pasto-500/20 border-pasto-500/50 text-pasto-400;
+}
+
+.tabIcono {
+  @apply text-lg;
+}
+
+.tabLabel {
+  @apply hidden sm:inline;
+}
+
+/* Tab Content */
+.tabContent {
+  @apply min-h-[300px];
+}
+
+.tabPanel {
+  @apply animate-fade-in;
+}
+
+/* Ranking */
+.rankingHeader {
+  @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4;
+}
+
+.rankingTitulo {
+  @apply text-title font-semibold text-white;
+}
+
+.periodoSelector {
+  @apply flex gap-2;
+}
+
+.periodoBoton {
+  @apply px-3 py-1.5 rounded-full text-caption text-white/70 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all motion-base;
+}
+
+.periodoActivo {
+  @apply bg-pasto-500/20 border-pasto-500/50 text-pasto-400;
+}
+
+.rankingContenedor {
+  @apply rounded-2xl border border-white/10 bg-cancha-800/30 overflow-hidden;
+}
+
+.rankingCargando, .rankingVacio {
+  @apply flex items-center justify-center gap-3 py-8 text-white/60;
+}
+
+.spinnerChico {
+  @apply w-5 h-5 border-2 border-white/10 border-t-pasto-500 rounded-full;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.rankingTabla {
+  @apply w-full border-collapse;
+}
+
+.rankingTh {
+  @apply text-left py-2 px-4 text-caption text-white/50 font-medium;
+}
+
+.rankingThPts {
+  @apply text-right py-2 px-4 text-caption text-white/50 font-medium;
+}
+
+.rankingTr {
+  @apply border-t border-white/5 transition-colors;
+}
+
+.rankingTop {
+  @apply bg-white/5;
+}
+
+.rankingPos {
+  @apply py-3 px-4 w-12;
+}
+
+.posicion {
+  @apply inline-flex items-center justify-center w-8 h-8 rounded-full text-caption font-bold;
+}
+
+.oro {
+  @apply bg-gradient-to-br from-yellow-400 to-yellow-600 text-white;
+}
+
+.plata {
+  @apply bg-gradient-to-br from-gray-300 to-gray-500 text-white;
+}
+
+.bronce {
+  @apply bg-gradient-to-br from-amber-600 to-amber-800 text-white;
+}
+
+.rankingNombre {
+  @apply py-3 px-4 text-body text-white flex items-center gap-2;
+}
+
+.yoBadge {
+  @apply text-caption text-pasto-500 bg-pasto-500/20 px-2 py-0.5 rounded-full;
+}
+
+.rankingPuntos {
+  @apply py-3 px-4 text-right text-body font-semibold text-pasto-500 tabular-nums;
+}
+
+/* Stats */
+.statsTitulo {
+  @apply text-title font-semibold text-white mb-4;
+}
+
+.statsCargando {
+  @apply flex items-center justify-center gap-3 py-8 text-white/60;
+}
+
+.statsVacio {
+  @apply text-center text-white/50 py-8;
+}
+
+.statsDesglose {
+  @apply flex flex-col gap-3 mb-6;
+}
+
+.statBar {
+  @apply flex items-center gap-4 p-3 rounded-xl bg-cancha-800/50 border border-white/5;
+}
+
+.statBarInfo {
+  @apply flex items-center gap-2 w-36 shrink-0;
+}
+
+.statBarIcono {
+  @apply text-lg;
+}
+
+.statBarLabel {
+  @apply text-body text-white/90;
+}
+
+.statBarValor {
+  @apply flex-1 flex items-center justify-end gap-3;
+}
+
+.statBarNumero {
+  @apply text-body font-semibold text-white/90 tabular-nums w-24 text-right;
+}
+
+.barContainer {
+  @apply flex-1 h-2 bg-white/10 rounded-full overflow-hidden;
+}
+
+.barFill {
+  @apply h-full rounded-full transition-all duration-500;
+}
+
+.green .barFill { @apply bg-green-500; }
+.blue .barFill { @apply bg-blue-500; }
+.yellow .barFill { @apply bg-yellow-500; }
+.purple .barFill { @apply bg-purple-500; }
+.orange .barFill { @apply bg-orange-500; }
+.gray .barFill { @apply bg-white/30; }
+
+.statsTotales {
+  @apply grid gap-3 sm:grid-cols-2;
+}
+
+.totalCard {
+  @apply rounded-xl border border-white/10 bg-cancha-800/50 p-4 flex items-center justify-between;
+}
+
+.totalLabel {
+  @apply text-body text-white/70;
+}
+
+.totalValor {
+  @apply text-title font-semibold tabular-nums;
+}
+
+.totalRendimiento .totalValor { @apply text-pasto-500; }
+.totalApuestas .totalValor { @apply text-blue-400; }
+
+/* Loading/Error states */
+.contenedorCargando, .contenedorError {
+  @apply flex flex-col items-center justify-center gap-4 py-12 text-center;
+}
+
+.spinner {
+  @apply w-8 h-8 border-3 border-white/10 border-t-pasto-500 rounded-full;
+  animation: spin 1s linear infinite;
+}
+
+.cargandoTexto {
+  @apply text-body text-white/60;
+}
+
+.mensajeError {
+  @apply text-body text-sancion;
+}
+
+.botonReintentar {
+  @apply px-4 py-2 rounded-xl bg-pasto-500/20 border border-pasto-500/50 text-pasto-400 hover:bg-pasto-500/30 transition-all motion-base;
+}

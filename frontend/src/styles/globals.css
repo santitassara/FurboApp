@@ -15,6 +15,7 @@
   --color-cancha-500: #1f6742;
 
   /* Accents - Semantic split */
+  --color-pasto-400: #4ade80;   /* Primary action light */
   --color-pasto-500: #22c55e;   /* Primary action */
   --color-pasto-600: #16a34a;   /* Primary action hover */
   --color-albiceleste: #75aadb; /* Info / state / focus */
@@ -71,6 +72,9 @@ h1, h2, h3, h4, h5, h6 {
 @utility motion-slow { transition-duration: var(--motion-slow); transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
 @utility motion-enter { transition-duration: var(--motion-enter); transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 
+/* Animation utilities */
+@utility animate-fade-in { animation: fadeIn var(--motion-base) forwards; }
+
 /* Page enter animation */
 @utility pageEnter {
   animation: pageEnter var(--motion-enter) forwards;
@@ -86,6 +90,17 @@ h1, h2, h3, h4, h5, h6 {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useAuth } from '../context/AuthContext';
 import { useGrupo } from '../context/GrupoContext';
@@ -166,6 +166,27 @@ export default function Apostar() {
           </div>
         </div>
       </header>
+
+      {/* Tabs */}
+      <nav className={styles.tabs} role="tablist" aria-label="Navegación apuestas">
+        <Link
+          to="/apuestas"
+          role="tab"
+          aria-selected={true}
+          className={clsx(styles.tab, styles.tabActivo)}
+        >
+          <span className={styles.tabIcono} aria-hidden="true">🎲</span>
+          <span className={styles.tabLabel}>Apuestas</span>
+        </Link>
+        <Link
+          to="/puntos"
+          role="tab"
+          className={styles.tab}
+        >
+          <span className={styles.tabIcono} aria-hidden="true">📊</span>
+          <span className={styles.tabLabel}>Puntos</span>
+        </Link>
+      </nav>
 
       <div className={styles.contenidoPrincipal}>
         <main className={styles.panelPartidos}>

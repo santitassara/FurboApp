@@ -13,6 +13,7 @@ const gruposRoutes = require('./routes/gruposRoutes');
 const recapRoutes = require('./routes/recapRoutes');
 const whatsappRoutes = require('./routes/whatsappRoutes');
 const backupRoutes = require('./routes/backupRoutes');
+const puntosRoutes = require('./routes/puntosRoutes');
 const manejadorErrores = require('./middlewares/manejadorErrores');
 const emitirActualizacionGrupo = require('./middlewares/emitirActualizacionGrupo');
 
@@ -31,6 +32,7 @@ app.use('/api/grupos/:grupoId/premios', emitirActualizacionGrupo, premiosRoutes)
 app.use('/api/grupos/:grupoId/invitados', emitirActualizacionGrupo, invitadosRoutes);
 app.use('/api/grupos/:grupoId/programaciones', emitirActualizacionGrupo, programacionesRoutes);
 app.use('/api/grupos/:grupoId/recap', emitirActualizacionGrupo, recapRoutes);
+app.use('/api/grupos/:grupoId', emitirActualizacionGrupo, puntosRoutes);
 app.use('/api/grupos', gruposRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/backup', backupRoutes);

@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS Grupos (
   codigoInvitacion TEXT NOT NULL UNIQUE,
   modo TEXT NOT NULL DEFAULT 'convocatoria' CHECK (modo IN ('convocatoria', 'plantel')),
   creadoPor TEXT NOT NULL REFERENCES Usuarios(uid),
-  fechaCreacion TEXT NOT NULL
+  fechaCreacion TEXT NOT NULL,
+  whatsappGrupoJid TEXT
 );
 
 CREATE TABLE IF NOT EXISTS UsuariosGrupos (

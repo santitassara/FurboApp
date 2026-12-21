@@ -91,3 +91,29 @@ export async function obtenerApuestasPartido(grupoId, partidoId) {
   const { data } = await api.get(rutaGrupo(grupoId, `/apuestas/partido/${partidoId}/apuestas`));
   return data;
 }
+
+// Puntos
+export async function obtenerConfigPuntos(grupoId) {
+  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/config'));
+  return data;
+}
+
+export async function actualizarConfigPuntos(grupoId, config) {
+  const { data } = await api.put(rutaGrupo(grupoId, '/puntos/config'), config);
+  return data;
+}
+
+export async function obtenerMovimientosPuntos(grupoId, params = {}) {
+  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/movimientos'), { params });
+  return data;
+}
+
+export async function obtenerRankingPuntos(grupoId, periodo = 'mes') {
+  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/ranking'), { params: { periodo } });
+  return data;
+}
+
+export async function obtenerEstadisticasPuntos(grupoId, periodo = 'total') {
+  const { data } = await api.get(rutaGrupo(grupoId, '/puntos/estadisticas'), { params: { periodo } });
+  return data;
+}
