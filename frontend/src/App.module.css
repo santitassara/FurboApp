@@ -1,4 +1,4 @@
-@reference tailwindcss;
+@import "tailwindcss";
 
 @reference "./styles/globals.css";
 
