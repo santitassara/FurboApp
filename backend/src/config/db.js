@@ -665,4 +665,11 @@ if (usuariosSinPuntos.length > 0) {
   for (const u of usuariosSinPuntos) insert.run(u.uid, now);
 }
 
+// Columna recapActivadoEn en UsuariosGrupos para tracking de 2 semanas de recap activo
+const columnasUsuariosGrupos = db.prepare('PRAGMA table_info(UsuariosGrupos)').all();
+const tieneRecapActivadoEn = columnasUsuariosGrupos.some((columna) => columna.name === 'recapActivadoEn');
+if (!tieneRecapActivadoEn) {
+  db.exec('ALTER TABLE UsuariosGrupos ADD COLUMN recapActivadoEn TEXT');
+}
+
 module.exports = { db, DB_PATH };

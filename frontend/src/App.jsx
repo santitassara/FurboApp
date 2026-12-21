@@ -18,6 +18,7 @@ import Apostar from './pages/Apostar';
 import MisApuestas from './pages/MisApuestas';
 import MisPremios from './pages/MisPremios';
 import Puntos from './pages/Puntos';
+import Recap from './pages/Recap';
 import RutaPrivada from './components/RutaPrivada';
 import RutaAdmin from './components/RutaAdmin';
 import RutaSuperAdmin from './components/RutaSuperAdmin';
@@ -151,6 +152,16 @@ export default function App() {
           <RutaPrivada>
             <Layout>
               <Puntos />
+            </Layout>
+          </RutaPrivada>
+        }
+      />
+      <Route
+        path="/recap/:grupoId"
+        element={
+          <RutaPrivada>
+            <Layout>
+              <Recap />
             </Layout>
           </RutaPrivada>
         }
