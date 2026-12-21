@@ -37,6 +37,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const url = event.request.url;
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {

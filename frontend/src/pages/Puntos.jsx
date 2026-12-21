@@ -13,15 +13,14 @@ import ReglasPuntos from '../components/ReglasPuntos';
 import PuntosConfig from '../components/PuntosConfig';
 import styles from './Puntos.module.css';
 
-const TABS = [
+const TABS_BASE = [
   { id: 'movimientos', label: 'Movimientos', icono: '📋' },
   { id: 'ranking', label: 'Ranking', icono: '🏆' },
   { id: 'stats', label: 'Estadísticas', icono: '📊' },
   { id: 'reglas', label: 'Reglas', icono: '📖' },
-  ...(grupoActivo?.rol === 'admin'
-    ? [{ id: 'configuracion', label: 'Configuración', icono: '⚙️' }]
-    : []),
 ];
+
+const TAB_CONFIGURACION = { id: 'configuracion', label: 'Configuración', icono: '⚙️' };
 
 const PERIODOS = [
   { id: 'semana', label: 'Esta Semana' },
@@ -32,6 +31,7 @@ const PERIODOS = [
 export default function Puntos() {
   const { perfil } = useAuth();
   const { grupoActivo } = useGrupo();
+  const tabs = grupoActivo?.rol === 'admin' ? [...TABS_BASE, TAB_CONFIGURACION] : TABS_BASE;
 
   // Header data
   const [saldo, setSaldo] = useState(0);
@@ -224,7 +224,7 @@ export default function Puntos() {
 
       {/* Tabs */}
       <div className={styles.tabs} role="tablist" aria-label="Secciones de puntos">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             role="tab"
