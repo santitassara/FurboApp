@@ -1,3 +1,5 @@
+@reference tailwindcss;
+
 @reference "../styles/globals.css";
 
 /* En desktop el ítem de grilla (Home > gridDosColumnas) se estira a la altura
