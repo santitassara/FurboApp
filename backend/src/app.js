@@ -32,7 +32,7 @@ app.use('/api/grupos/:grupoId/premios', emitirActualizacionGrupo, premiosRoutes)
 app.use('/api/grupos/:grupoId/invitados', emitirActualizacionGrupo, invitadosRoutes);
 app.use('/api/grupos/:grupoId/programaciones', emitirActualizacionGrupo, programacionesRoutes);
 app.use('/api/grupos/:grupoId/recap', emitirActualizacionGrupo, recapRoutes);
-app.use('/api/grupos/:grupoId', emitirActualizacionGrupo, puntosRoutes);
+app.use('/api/grupos/:grupoId/puntos', emitirActualizacionGrupo, puntosRoutes);
 app.use('/api/grupos', gruposRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/backup', backupRoutes);
