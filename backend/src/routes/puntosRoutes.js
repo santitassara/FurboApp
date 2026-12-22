@@ -9,11 +9,11 @@ const router = express.Router({ mergeParams: true });
 // Middlewares base para todas las rutas
 router.use(verificarToken, verificarMiembroGrupo());
 
-router.get('/puntos/config', envolverAsync(puntosController.obtenerConfig));
-router.put('/puntos/config', verificarMiembroGrupo('admin'), envolverAsync(puntosController.actualizarConfig));
-router.get('/puntos/movimientos', envolverAsync(puntosController.obtenerMovimientos));
-router.get('/puntos/movimientos/:usuarioId', verificarMiembroGrupo('admin'), envolverAsync(puntosController.obtenerMovimientosUsuario));
-router.get('/puntos/ranking', envolverAsync(puntosController.obtenerRanking));
-router.get('/puntos/estadisticas', envolverAsync(puntosController.obtenerEstadisticas));
+router.get('/config', envolverAsync(puntosController.obtenerConfig));
+router.put('/config', verificarMiembroGrupo('admin'), envolverAsync(puntosController.actualizarConfig));
+router.get('/movimientos', envolverAsync(puntosController.obtenerMovimientos));
+router.get('/movimientos/:usuarioId', verificarMiembroGrupo('admin'), envolverAsync(puntosController.obtenerMovimientosUsuario));
+router.get('/ranking', envolverAsync(puntosController.obtenerRanking));
+router.get('/estadisticas', envolverAsync(puntosController.obtenerEstadisticas));
 
 module.exports = router;
