@@ -117,7 +117,7 @@ export default function Puntos() {
     setCargandoRanking(true);
     try {
       const data = await obtenerRankingPuntos(grupoActivo.id, periodo);
-      setRanking(data);
+      setRanking(data.ranking || []);
     } catch (err) {
       setError(err.message || 'Error al cargar ranking');
     } finally {
@@ -329,6 +329,7 @@ export default function Puntos() {
                     rendimiento_valoracion: { label: 'Valoración ≥ 8', icono: '⭐', color: 'purple' },
                     rendimiento_victoria: { label: '1ª Victoria semanal', icono: '🥇', color: 'orange' },
                   }[tipo] || { label: tipo, icono: '📝', color: 'gray' };
+                  const puntos = valor.totalGanado || 0;
                   return (
                     <div key={tipo} className={clsx(styles.statBar, styles[config.color])}>
                       <div className={styles.statBarInfo}>
@@ -336,11 +337,11 @@ export default function Puntos() {
                         <span className={styles.statBarLabel}>{config.label}</span>
                       </div>
                       <div className={styles.statBarValor}>
-                        <span className={styles.statBarNumero}>{valor.toLocaleString()} pts</span>
+                        <span className={styles.statBarNumero}>{puntos.toLocaleString()} pts</span>
                         <div className={styles.barContainer}>
                           <div
                             className={styles.barFill}
-                            style={{ width: `${Math.min(100, (valor / (estadisticas.totalRendimiento || 1)) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (puntos / (estadisticas.totalRendimiento || 1)) * 100)}%` }}
                           />
                         </div>
                       </div>

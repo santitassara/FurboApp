@@ -86,8 +86,8 @@ export default function PuntosConfig({ grupoId }) {
     setCargando(true);
     setError('');
     try {
-      const { data } = await obtenerConfigPuntos(grupoId);
-      setConfig(data);
+      const config = await obtenerConfigPuntos(grupoId);
+      setConfig(config);
     } catch (err) {
       setError(err.message || 'Error al cargar configuración');
     } finally {
